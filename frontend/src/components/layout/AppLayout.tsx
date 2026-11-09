@@ -59,7 +59,7 @@ export const AppLayout = () => {
       <header ref={headerRef} className="relative border-b border-card-border/60 px-4 pt-[env(safe-area-inset-top)] sm:px-6">
         <div className="flex h-14 items-center gap-4">
           <Wordmark />
-          <nav aria-label="Main" className="hidden md:block">
+          <nav aria-label="Main" className="hidden lg:block">
             <Navbar />
           </nav>
           <div className="ml-auto flex items-center gap-2">
@@ -95,14 +95,14 @@ export const AppLayout = () => {
               aria-expanded={menuOpen}
               aria-controls="mobile-nav"
               aria-label={menuOpen ? "Close menu" : "Open menu"}
-              className={`${btn.ghost} px-2 md:hidden`}
+              className={`${btn.ghost} px-2 lg:hidden`}
             >
               <Icon name={menuOpen ? "x" : "menu"} className="h-5 w-5" />
             </button>
           </div>
         </div>
         {menuOpen && (
-          <nav id="mobile-nav" aria-label="Main" className="border-t border-card-border/60 py-3 md:hidden">
+          <nav id="mobile-nav" aria-label="Main" className="border-t border-card-border/60 py-3 lg:hidden">
             <p className="mb-2 truncate px-3 text-xs text-sub">
               {signedOut ? "Not signed in" : <>Signed in as {username}{me && <> · rating <Rating value={me.rating} provisional={me.provisional} /></>}</>}
             </p>
