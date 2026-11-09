@@ -1,13 +1,25 @@
 // One set of control styles for every screen: 40px controls (44px on touch), 8px radius.
 const control = "inline-flex min-h-10 items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold transition select-none disabled:cursor-not-allowed disabled:opacity-50 pointer-coarse:min-h-11"
 
+const tone = {
+  primary: "bg-main text-bg hover:bg-main-hover",
+  secondary: "border border-input-border bg-input-bg text-text hover:border-sub",
+  ghost: "text-sub hover:bg-input-bg hover:text-text",
+  danger: "border border-error/40 text-error hover:bg-error/10",
+}
+export type ButtonVariant = keyof typeof tone
+
 export const btn = {
-  primary: `${control} bg-main text-bg hover:bg-main-hover`,
-  secondary: `${control} border border-input-border bg-input-bg text-text hover:border-sub`,
-  ghost: `${control} text-sub hover:bg-input-bg hover:text-text`,
-  danger: `${control} border border-error/40 text-error hover:bg-error/10`,
+  primary: `${control} ${tone.primary}`,
+  secondary: `${control} ${tone.secondary}`,
+  ghost: `${control} ${tone.ghost}`,
+  danger: `${control} ${tone.danger}`,
   small: "inline-flex min-h-8 items-center justify-center gap-1.5 rounded-md px-3 text-xs font-semibold transition select-none disabled:cursor-not-allowed disabled:opacity-50 pointer-coarse:min-h-10",
 }
+
+/** Classes of <Button>, for a <Link> that has to look like one. */
+export const buttonClass = (variant: ButtonVariant = "secondary", size: "md" | "sm" = "md") =>
+  size === "sm" ? `${btn.small} ${tone[variant]}` : btn[variant]
 
 export const inputClass =
   "w-full min-h-10 rounded-lg border border-input-border bg-input-bg px-3 text-sm text-text transition placeholder:text-sub hover:border-sub focus:border-accent focus:outline-none disabled:opacity-60 aria-invalid:border-error pointer-coarse:min-h-11"
