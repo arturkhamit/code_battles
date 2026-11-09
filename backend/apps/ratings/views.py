@@ -6,6 +6,7 @@ of a battle need a login. Public pages show usernames only: never an email or an
 
 from django.db.models import Case, Count, F, OuterRef, Subquery, Value, When
 from django.shortcuts import get_object_or_404
+from redis.exceptions import RedisError
 from rest_framework.exceptions import NotFound, PermissionDenied, ValidationError
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
@@ -14,6 +15,7 @@ from rest_framework.views import APIView
 from apps.accounts.models import Profile, User
 from apps.battles.models import Battle, Participant
 from apps.battles.serializers.battle_lobby import TASK_BRIEF_FIELDS, task_brief
+from apps.matchmaking import services as matchmaking
 from apps.ratings import config, leagues, selectors
 from apps.ratings.authentication import OptionalJWTAuthentication
 from apps.ratings.models import RatingChange
@@ -99,12 +101,20 @@ class MeView(APIView):
     throttle_classes = [RatingsReadThrottle]
 
     def get(self, request):
-        profile = Profile.objects.filter(user=request.user).first()
-        return Response(self.payload(request.user, profile))
-
-    @staticmethod
-    def payload(user, profile):
-        return {**_profile_payload(user, profile), **recent_form(user)}
+        user = request.user
+        profile = Profile.objects.filter(user=user).first()
+        try:
+            queue = matchmaking.peek(user.pk)
+        except RedisError:  # the profile page works without the queue
+            queue = {"status": "idle", "mode": None}
+        return Response(
+            {
+                **_profile_payload(user, profile),
+                **recent_form(user),
+                "queue": queue,
+                "active_battle_id": matchmaking.find_blocking_battle(user.pk),
+            }
+        )
 
 
 def recent_form(user) -> dict:
