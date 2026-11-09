@@ -7,29 +7,48 @@ const STORAGE_KEYS = {
   USERNAME: "cb_username",
 } as const
 
+// localStorage can throw on any access (Chrome with "Block all cookies"): then nobody is signed in.
+const read = (key: string) => {
+  try {
+    return localStorage.getItem(key)
+  } catch {
+    return null
+  }
+}
+const write = (key: string, value: string) => {
+  try {
+    localStorage.setItem(key, value)
+  } catch {
+    /* no storage: the session lasts until the page is closed */
+  }
+}
+const remove = (key: string) => {
+  try {
+    localStorage.removeItem(key)
+  } catch {
+    /* nothing to remove */
+  }
+}
+
 export const tokenStore = {
-  getAccess: () => localStorage.getItem(STORAGE_KEYS.ACCESS),
-  getRefresh: () => localStorage.getItem(STORAGE_KEYS.REFRESH),
-  getUsername: () => localStorage.getItem(STORAGE_KEYS.USERNAME),
+  getAccess: () => read(STORAGE_KEYS.ACCESS),
+  getRefresh: () => read(STORAGE_KEYS.REFRESH),
+  getUsername: () => read(STORAGE_KEYS.USERNAME),
 
   set: (access: string, refresh: string, username: string) => {
-    localStorage.setItem(STORAGE_KEYS.ACCESS, access)
-    localStorage.setItem(STORAGE_KEYS.REFRESH, refresh)
-    localStorage.setItem(STORAGE_KEYS.USERNAME, username)
+    write(STORAGE_KEYS.ACCESS, access)
+    write(STORAGE_KEYS.REFRESH, refresh)
+    write(STORAGE_KEYS.USERNAME, username)
   },
 
-  setAccess: (access: string) => {
-    localStorage.setItem(STORAGE_KEYS.ACCESS, access)
-  },
+  setAccess: (access: string) => write(STORAGE_KEYS.ACCESS, access),
 
-  setRefresh: (refresh: string) => {
-    localStorage.setItem(STORAGE_KEYS.REFRESH, refresh)
-  },
+  setRefresh: (refresh: string) => write(STORAGE_KEYS.REFRESH, refresh),
 
   clear: () => {
-    localStorage.removeItem(STORAGE_KEYS.ACCESS)
-    localStorage.removeItem(STORAGE_KEYS.REFRESH)
-    localStorage.removeItem(STORAGE_KEYS.USERNAME)
+    remove(STORAGE_KEYS.ACCESS)
+    remove(STORAGE_KEYS.REFRESH)
+    remove(STORAGE_KEYS.USERNAME)
   },
 }
 
