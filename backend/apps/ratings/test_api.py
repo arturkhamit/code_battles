@@ -241,7 +241,8 @@ def test_battle_result_for_participants_only(api, running, make_user):
     body = api.get(url).json()
 
     assert body == {
-        "battle_id": battle.id, "ranked": True, "type": "1v1", "status": "finished",
+        "battle_id": battle.id, "task_id": battle.task, "ranked": True, "type": "1v1",
+        "status": "finished",
         "reason": "solved", "winner": {"username": ann.username}, "rated": True,
         "players": [
             {"username": ann.username, "place": 1, "outcome": "win", "rating_before": 1200,

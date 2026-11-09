@@ -259,7 +259,7 @@ class MatchesView(PublicReadView):
 class BattleResultView(APIView):
     """GET /api/ratings/battles/<id>/result/ (a participant of the battle only)
 
-    {battle_id, ranked, type, status, reason, winner: {username} | null, rated, players: [...]}.
+    {battle_id, task_id, ranked, type, status, reason, winner: {username} | null, rated, players: [...]}.
     `rated` is false until the rating of a ranked battle was applied; then the rating fields of
     the players are null. `reason` is derived (solved: there is a winner, time_up: none): a
     forfeit looks like solved here, the WebSocket battle_finished carries the exact reason.
@@ -305,6 +305,7 @@ class BattleResultView(APIView):
         return Response(
             {
                 "battle_id": battle.pk,
+                "task_id": battle.task,
                 "ranked": battle.ranked,
                 "type": battle.type,
                 "status": battle.status,
