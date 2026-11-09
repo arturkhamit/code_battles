@@ -125,7 +125,7 @@ const initState = (battleId: number): BattleState => ({
 
 /** One battle, from mount to unmount: BattlePage remounts it (key) for another battle or role. */
 export const useBattle = (target: WsTarget, userId: number, username: string) => {
-  const { battleId } = target
+  const { battleId, role } = target
   const [state, dispatch] = useReducer(reducer, battleId, initState)
   const [taskInfo, setTaskInfo] = useState<TaskInfo | null>(null)
   const timer = useTimer()
@@ -264,13 +264,14 @@ export const useBattle = (target: WsTarget, userId: number, username: string) =>
           ? "The game service is unavailable. Reload the page later."
           : "Disconnected from the battle. Reload the page to reconnect.")
       dispatch({ type: "CLOSED", code, message })
-      addLog(message, "error")
+      // a player refused with 4409 may only be late for a finished battle: the lookup below logs it if not
+      if (!(code === 4409 && role !== "spectator")) addLog(message, "error")
     },
-    [addLog, stopTimer],
+    [addLog, stopTimer, role],
   )
 
   const { connect, disconnect, send } = useWebSocket({ onEvent: handleEvent, onClose: handleClose })
-  const { role, invite } = target
+  const { invite } = target
 
   useEffect(() => {
     connect({ battleId, role, invite })
@@ -306,8 +307,9 @@ export const useBattle = (target: WsTarget, userId: number, username: string) =>
 
   // A battle that is over when we come (reload, a forfeit): the WS has no events for it, REST has the result.
   const [lookedUp, setLookedUp] = useState(false)
+  const refusal = state.closed?.code === 4409 && role !== "spectator" ? state.closed.message : null
   const needLookup =
-    !state.result && !state.cancelled && (state.phase === "finished" || (state.closed?.code === 4409 && role !== "spectator"))
+    !state.result && !state.cancelled && (state.phase === "finished" || refusal !== null)
   useEffect(() => {
     if (!needLookup) return
     let cancelled = false
@@ -321,13 +323,14 @@ export const useBattle = (target: WsTarget, userId: number, username: string) =>
           result: finished ? storedBattleResult(result.data, { id: userId, username }) : null,
           rows: result.data.rated ? ratedRows(result.data.players) : null,
         })
-      }
+        if (!finished && refusal) addLog(refusal, "error")
+      } else if (refusal) addLog(refusal, "error")
       setLookedUp(true) // 403/404/hiccup: nothing to show, the page keeps its message
     })
     return () => {
       cancelled = true
     }
-  }, [needLookup, battleId, userId, username])
+  }, [needLookup, refusal, battleId, userId, username, addLog])
 
   const handleStart = useCallback(() => {
     if (send({ action: "start_battle_request" })) {
