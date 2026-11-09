@@ -2,22 +2,37 @@ import { useEffect, useState, type FormEvent } from "react"
 import { useLocation, useNavigate } from "react-router-dom"
 import { DebouncedInput } from "../components/catalog/DebouncedInput"
 import { TaskPickerDialog } from "../components/catalog/TaskPickerDialog"
-import { TaskCard } from "../components/catalog/TaskCard"
+import { TaskCardBody } from "../components/catalog/TaskCard"
 import { ErrorBanner } from "../components/ErrorBanner"
-import { FloatingCard } from "../components/layout/FloatingCard"
 import { OpenLobbies } from "../components/OpenLobbies"
+import { Button } from "../components/ui/Button"
+import { Card } from "../components/ui/Card"
+import { ErrorState } from "../components/ui/ErrorState"
 import { Field } from "../components/ui/Field"
+import { FormSection } from "../components/ui/FormSection"
 import { Icon } from "../components/ui/Icon"
+import { PageHeader } from "../components/ui/PageHeader"
+import { Segmented } from "../components/ui/Segmented"
+import { Select } from "../components/ui/Select"
+import { Skeleton } from "../components/ui/Skeleton"
+import { Stepper } from "../components/ui/Stepper"
 import { useCatalogParams } from "../hooks/use-catalog-params"
 import { usePageTitle } from "../hooks/use-page-title"
 import { createBattle, rememberBattle } from "../lib/battles"
 import { activeFilterCount, csv, fetchRandomTask, fetchTaskItem, filterQuery } from "../lib/tasks"
-import { btn, describedBy, inputClass } from "../lib/ui"
+import { describedBy, inputClass } from "../lib/ui"
 import type { ApiErrorState, BattleType } from "../types/battle"
 import type { TaskListItem } from "../types/task"
 
-const DURATIONS = [5, 10, 15, 20, 30, 45, 60, 90, 120]
-const SIZES = [2, 3, 4, 5, 6, 7, 8, 9, 10]
+// the quick picks; "Custom" offers the rest of the values the server accepts
+const DURATION_PRESETS = ["5", "15", "30", "60"]
+const DURATION_CUSTOM = [10, 20, 45, 90, 120]
+const MIN_PLAYERS = 2
+const MAX_PLAYERS = 10
+const TYPE_HINT: Record<BattleType, string> = {
+  "1v1": "Exactly two players. The first to pass all tests wins.",
+  group: "Two or more players race on the same task.",
+}
 
 /** "/join/CODE", "/battle/12?invite=CODE", "12" or a bare code -> where to go */
 const joinTarget = (raw: string): string | null => {
@@ -44,7 +59,8 @@ const filterSummary = (params: URLSearchParams) => {
   return parts.length ? parts.join(" · ") : "any task"
 }
 
-const ChosenTask = ({ id, onBrowse }: { id: number | null; onBrowse: () => void }) => {
+/** The catalog row of the chosen task, for its card and for the statement dialog. */
+const useChosenItem = (id: number | null) => {
   const [loaded, setLoaded] = useState<{ id: number; item: TaskListItem | null; error: string | null } | null>(null)
   useEffect(() => {
     if (id === null) return
@@ -56,20 +72,32 @@ const ChosenTask = ({ id, onBrowse }: { id: number | null; onBrowse: () => void 
       cancelled = true
     }
   }, [id])
+  return id !== null && loaded?.id === id ? loaded : null
+}
 
+const ChosenTask = ({ id, chosen, onBrowse, onRead }: { id: number | null; chosen: ReturnType<typeof useChosenItem>; onBrowse: () => void; onRead: () => void }) => {
   if (id === null) {
     return (
-      <button type="button" onClick={onBrowse} className="rounded-lg border border-dashed border-input-border p-4 text-left text-sm text-sub hover:border-sub hover:text-text">
+      <button type="button" onClick={onBrowse} className="rounded-lg border border-dashed border-input-border p-4 text-left text-sm text-sub transition-colors hover:border-sub hover:text-text">
         No task chosen yet. Browse the catalog or roll a random one.
       </button>
     )
   }
-  const current = loaded?.id === id ? loaded : null
-  if (!current) return <div className="h-24 animate-pulse rounded-lg bg-bg" aria-label="Loading the task" />
-  if (!current.item) return <p className="rounded-lg border border-error/40 bg-error/10 p-3 text-sm text-error">{current.error}</p>
+  if (!chosen) return <Skeleton className="h-28 rounded-lg" />
+  if (!chosen.item) return <ErrorState message={chosen.error ?? "The task could not load."} />
   return (
-    <div className="rounded-lg border border-input-border bg-bg/60" data-testid="chosen-task">
-      <TaskCard task={current.item} selected={false} onSelect={onBrowse} />
+    <div className="flex flex-col gap-3 rounded-lg bg-surface-2 p-3 sm:p-4" data-testid="chosen-task">
+      <div className="flex flex-col gap-1.5">
+        <TaskCardBody task={chosen.item} />
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <Button size="sm" icon="eye" onClick={onRead}>
+          Read statement
+        </Button>
+        <Button size="sm" variant="ghost" onClick={onBrowse}>
+          Change task
+        </Button>
+      </div>
     </div>
   )
 }
@@ -84,15 +112,23 @@ export const UnrankedPage = () => {
 
   const [battleType, setBattleType] = useState<BattleType>("1v1")
   const [duration, setDuration] = useState("15")
-  const [maxParticipants, setMaxParticipants] = useState("10")
+  const [maxParticipants, setMaxParticipants] = useState(MAX_PLAYERS)
   const [isPrivate, setIsPrivate] = useState(false)
   const [creating, setCreating] = useState(false)
   const [error, setError] = useState<ApiErrorState | null>(null)
   const [taskError, setTaskError] = useState<string[] | undefined>()
   const [picking, setPicking] = useState(false)
+  const [startAt, setStartAt] = useState<"list" | "statement">("list")
   const [rolling, setRolling] = useState(false)
+  const [idOpen, setIdOpen] = useState(false)
   const [joinInput, setJoinInput] = useState("")
   const filtered = activeFilterCount(params) > 0
+  const chosen = useChosenItem(taskId)
+
+  const openPicker = (at: "list" | "statement") => {
+    setStartAt(at)
+    setPicking(true)
+  }
 
   const chooseTask = (id: number | null) => {
     setTaskError(undefined)
@@ -110,10 +146,11 @@ export const UnrankedPage = () => {
   const handleCreate = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
     if (creating) return
-    // the typed id may still be in the debounce: read the field itself
+    // the typed id may still be in the debounce: read the field itself (absent while the field is closed)
     const task = Number(new FormData(e.currentTarget).get("task") ?? taskId)
     if (!Number.isInteger(task) || task < 1) {
       setTaskError(["Enter a task number or pick one from the catalog."])
+      setIdOpen(true)
       return
     }
     setCreating(true)
@@ -122,7 +159,7 @@ export const UnrankedPage = () => {
       task,
       type: battleType,
       duration: Number(duration),
-      max_participants: battleType === "group" ? Number(maxParticipants) : undefined,
+      max_participants: battleType === "group" ? maxParticipants : undefined,
       is_private: isPrivate,
       ranked: false,
     })
@@ -145,139 +182,197 @@ export const UnrankedPage = () => {
   const fieldErrors = error?.fieldErrors ?? {}
   const taskErrors = taskError ?? fieldErrors.task
   const otherErrors = error && Object.keys(fieldErrors).some((k) => !["task", "duration", "max_participants"].includes(k))
+  const custom = !DURATION_PRESETS.includes(duration)
 
   return (
-    <div className="grid flex-1 grid-cols-1 items-start gap-4 lg:grid-cols-[1fr_minmax(20rem,24rem)]">
-      <h1 className="sr-only">Unranked battles</h1>
-      <FloatingCard title="Create a battle">
-        <form onSubmit={handleCreate} className="flex flex-col gap-5" noValidate>
-          <section className="flex flex-col gap-2" aria-labelledby="task-heading">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 id="task-heading" className="text-sm font-medium text-text">Task</h3>
-              <div className="flex gap-2">
-                <button type="button" onClick={() => setPicking(true)} className={btn.secondary}>
-                  <Icon name="book" />
-                  Browse
-                </button>
-                <button type="button" onClick={handleRandom} disabled={rolling} className={btn.secondary} aria-describedby="random-scope">
-                  <Icon name="shuffle" />
-                  {rolling ? "Rolling…" : "Random task"}
-                </button>
-              </div>
-            </div>
-            <ChosenTask id={taskId} onBrowse={() => setPicking(true)} />
-            <p id="random-scope" className="text-xs text-sub">
-              Random picks from {filterSummary(params)}
-              {filtered && (
+    <div className="flex flex-1 flex-col gap-6">
+      <PageHeader title="Unranked battles">Pick a task, set the rules and share the link. Your rating does not change.</PageHeader>
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[1fr_minmax(20rem,24rem)]">
+        <Card title="Create a battle">
+          <form onSubmit={handleCreate} className="flex flex-col gap-6" noValidate>
+            <FormSection
+              title="Task"
+              aside={
+                <div className="flex gap-2">
+                  <Button icon="book" onClick={() => openPicker("list")}>
+                    Browse
+                  </Button>
+                  <Button icon="shuffle" loading={rolling} onClick={handleRandom} aria-describedby="random-scope">
+                    {rolling ? "Rolling…" : "Random task"}
+                  </Button>
+                </div>
+              }
+            >
+              <ChosenTask id={taskId} chosen={chosen} onBrowse={() => openPicker("list")} onRead={() => openPicker("statement")} />
+              <p id="random-scope" className="text-xs text-sub">
+                Random picks from {filterSummary(params)}
+                {filtered && (
+                  <>
+                    {" "}
+                    (the catalog filters).{" "}
+                    <button type="button" onClick={() => openPicker("list")} className="text-accent hover:underline">
+                      Change
+                    </button>
+                  </>
+                )}
+              </p>
+              {idOpen ? (
+                <Field id="task" label="Task ID" errors={taskErrors} help="Or type the task number.">
+                  <DebouncedInput
+                    name="task"
+                    type="number"
+                    inputMode="numeric"
+                    min={1}
+                    value={taskId ? String(taskId) : ""}
+                    onCommit={(v) => chooseTask(Number(v) > 0 ? Number(v) : null)}
+                    className={`${inputClass} max-w-40`}
+                    autoFocus={idOpen}
+                    {...describedBy("task", true, taskErrors)}
+                  />
+                </Field>
+              ) : (
                 <>
-                  {" "}
-                  (the catalog filters).{" "}
-                  <button type="button" onClick={() => setPicking(true)} className="text-accent hover:underline">Change</button>
+                  {taskErrors && (
+                    <p className="text-xs font-medium text-error" role="alert">
+                      {taskErrors.join(" ")}
+                    </p>
+                  )}
+                  <button type="button" onClick={() => setIdOpen(true)} className="self-start rounded text-sm text-accent hover:underline">
+                    Enter task ID
+                  </button>
                 </>
               )}
-            </p>
-            <Field id="task" label="Task ID" errors={taskErrors} help="Or type the task number.">
-              <DebouncedInput
-                name="task"
-                type="number"
-                inputMode="numeric"
-                min={1}
-                value={taskId ? String(taskId) : ""}
-                onCommit={(v) => chooseTask(Number(v) > 0 ? Number(v) : null)}
-                className={`${inputClass} max-w-40`}
-                {...describedBy("task", true, taskErrors)}
-              />
-            </Field>
-          </section>
+            </FormSection>
 
-          <fieldset className="flex flex-col gap-2">
-            <legend className="mb-2 text-sm font-medium text-text">Battle type</legend>
-            <div className="grid gap-2 sm:grid-cols-2">
-              {(
-                [
-                  ["1v1", "1v1 duel", "Exactly two players. The first to pass all tests wins."],
-                  ["group", "Group", "Two or more players race on the same task."],
-                ] as const
-              ).map(([value, title, text]) => (
-                <label key={value} className={`flex cursor-pointer gap-3 rounded-lg border p-3 transition ${battleType === value ? "border-accent bg-accent/10" : "border-input-border hover:border-sub"}`}>
-                  <input type="radio" name="type" value={value} checked={battleType === value} onChange={() => setBattleType(value)} className="mt-1 accent-[var(--color-accent)]" />
-                  <span>
-                    <span className="block text-sm font-medium text-text">{title}</span>
-                    <span className="block text-xs text-sub">{text}</span>
-                  </span>
-                </label>
-              ))}
-            </div>
-          </fieldset>
-
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field id="duration" label="Duration" errors={fieldErrors.duration}>
-              <select value={duration} onChange={(e) => setDuration(e.target.value)} className={inputClass} {...describedBy("duration", false, fieldErrors.duration)}>
-                {DURATIONS.map((m) => (
-                  <option key={m} value={m}>{m} minutes</option>
-                ))}
-              </select>
-            </Field>
-            {battleType === "group" && (
-              <Field id="max_participants" label="Players at most" errors={fieldErrors.max_participants}>
-                <select value={maxParticipants} onChange={(e) => setMaxParticipants(e.target.value)} className={inputClass} {...describedBy("max_participants", false, fieldErrors.max_participants)}>
-                  {SIZES.map((n) => (
-                    <option key={n} value={n}>{n} players</option>
-                  ))}
-                </select>
-              </Field>
-            )}
-          </div>
-
-          <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-input-border p-3 hover:border-sub">
-            <input type="checkbox" checked={isPrivate} onChange={(e) => setIsPrivate(e.target.checked)} className="mt-1 accent-[var(--color-accent)]" aria-describedby="private-help" />
-            <span>
-              <span className="flex items-center gap-1.5 text-sm font-medium text-text">
-                <Icon name="lock" className="h-3.5 w-3.5" />
-                Private
-              </span>
-              <span id="private-help" className="block text-xs text-sub">
-                Not listed in open lobbies. Only people with the invite link can join.
-              </span>
-            </span>
-          </label>
-
-          {error && (otherErrors || !Object.keys(fieldErrors).length) && <ErrorBanner error={error} onDismiss={() => setError(null)} />}
-
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-xs text-sub">Unranked: your rating does not change. You start the battle when everyone is in.</p>
-            <button type="submit" disabled={creating} className={btn.primary} aria-label="Create battle">
-              <Icon name="play" />
-              {creating ? "Creating…" : "Create battle"}
-            </button>
-          </div>
-        </form>
-      </FloatingCard>
-
-      <div className="flex flex-col gap-4">
-        <FloatingCard title="Join a battle">
-          <form onSubmit={handleJoin} className="flex gap-2">
-            <input
-              type="text"
-              value={joinInput}
-              onChange={(e) => setJoinInput(e.target.value)}
-              placeholder="Battle ID, invite code or link"
-              className={inputClass}
-              aria-label="Battle ID, invite code or link"
-              autoCapitalize="off"
-              autoCorrect="off"
+            <FormSection
+              title="Battle type"
+              render={(headingId) => (
+                <>
+                  <Segmented
+                    name="type"
+                    labelledBy={headingId}
+                    value={battleType}
+                    onChange={setBattleType}
+                    options={[
+                      { value: "1v1", label: "1v1 duel" },
+                      { value: "group", label: "Group" },
+                    ]}
+                  />
+                  <p className="text-xs text-sub">{TYPE_HINT[battleType]}</p>
+                  {battleType === "group" && (
+                    <div className="flex flex-col gap-1.5">
+                      <span className="text-sm font-medium text-text">Players at most</span>
+                      <Stepper label="players" unit="players" min={MIN_PLAYERS} max={MAX_PLAYERS} value={maxParticipants} onChange={setMaxParticipants} />
+                      {fieldErrors.max_participants && (
+                        <p className="text-xs font-medium text-error" role="alert">
+                          {fieldErrors.max_participants.join(" ")}
+                        </p>
+                      )}
+                    </div>
+                  )}
+                </>
+              )}
             />
-            <button type="submit" disabled={!joinInput.trim()} className={btn.secondary}>
-              Join
-            </button>
+
+            <FormSection
+              title="Duration"
+              aside={<span className="text-xs text-sub">minutes</span>}
+              render={(headingId) => (
+                <>
+                  <Segmented
+                    name="duration"
+                    labelledBy={headingId}
+                    value={custom ? "custom" : duration}
+                    onChange={(v) => setDuration(v === "custom" ? String(DURATION_CUSTOM[2]) : v)}
+                    options={[...DURATION_PRESETS.map((m) => ({
+                        value: m,
+                        label: (
+                          <>
+                            {m}
+                            <span className="sr-only"> minutes</span>
+                          </>
+                        ),
+                      })), { value: "custom", label: "Custom" }]}
+                  />
+                  {custom && (
+                    <Select
+                      aria-label="Custom duration"
+                      value={duration}
+                      onChange={setDuration}
+                      options={DURATION_CUSTOM.map((m) => ({ value: String(m), label: `${m} minutes` }))}
+                      className="max-w-48"
+                      {...describedBy("duration", false, fieldErrors.duration)}
+                    />
+                  )}
+                  {fieldErrors.duration && (
+                    <p id="duration-error" className="text-xs font-medium text-error" role="alert">
+                      {fieldErrors.duration.join(" ")}
+                    </p>
+                  )}
+                </>
+              )}
+            />
+
+            <FormSection title="Visibility">
+              <label className="flex cursor-pointer items-center justify-between gap-4">
+                <span>
+                  <span className="flex items-center gap-1.5 text-sm font-medium text-text">
+                    <Icon name="lock" className="h-3.5 w-3.5" />
+                    Private
+                  </span>
+                  <span id="private-help" className="block text-xs text-sub">
+                    Not listed in open lobbies. Only people with the invite link can join.
+                  </span>
+                </span>
+                <input
+                  type="checkbox"
+                  role="switch"
+                  checked={isPrivate}
+                  onChange={(e) => setIsPrivate(e.target.checked)}
+                  aria-describedby="private-help"
+                  className="relative h-6 w-11 shrink-0 cursor-pointer appearance-none rounded-full border border-input-border bg-input-bg transition-colors duration-150 before:absolute before:top-0.5 before:left-0.5 before:h-4 before:w-4 before:rounded-full before:bg-sub before:transition-transform before:duration-150 checked:border-accent checked:bg-accent/30 checked:before:translate-x-5 checked:before:bg-accent hover:border-sub"
+                />
+              </label>
+            </FormSection>
+
+            {error && (otherErrors || !Object.keys(fieldErrors).length) && <ErrorBanner error={error} onDismiss={() => setError(null)} />}
+
+            <div className="flex flex-col gap-3 border-t border-card-border pt-6 sm:flex-row sm:items-center sm:justify-between">
+              <p className="text-xs text-sub">You start the battle when everyone is in.</p>
+              <Button type="submit" variant="primary" icon="play" loading={creating} aria-label="Create battle" className="w-full sm:w-auto">
+                {creating ? "Creating…" : "Create battle"}
+              </Button>
+            </div>
           </form>
-        </FloatingCard>
-        <OpenLobbies />
+        </Card>
+
+        <div className="flex flex-col gap-4">
+          <Card title="Join a battle">
+            <form onSubmit={handleJoin} className="flex gap-2">
+              <input
+                type="text"
+                value={joinInput}
+                onChange={(e) => setJoinInput(e.target.value)}
+                placeholder="Battle ID, invite code or link"
+                className={inputClass}
+                aria-label="Battle ID, invite code or link"
+                autoCapitalize="off"
+                autoCorrect="off"
+              />
+              <Button type="submit" disabled={!joinInput.trim()}>
+                Join
+              </Button>
+            </form>
+          </Card>
+          <OpenLobbies />
+        </div>
       </div>
 
       <TaskPickerDialog
         open={picking}
         initialId={taskId}
+        picked={chosen?.item ?? null}
+        startAt={startAt}
         onClose={() => setPicking(false)}
         onPick={(id) => {
           chooseTask(id)

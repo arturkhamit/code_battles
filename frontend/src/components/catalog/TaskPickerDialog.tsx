@@ -1,23 +1,40 @@
 import { useEffect, useRef, useState } from "react"
 import { fetchTaskInfo } from "../../lib/tasks"
-import { btn } from "../../lib/ui"
 import type { TaskInfo, TaskListItem } from "../../types/task"
 import { TaskPanel } from "../TaskPanel"
+import { Button } from "../ui/Button"
+import { EmptyState } from "../ui/EmptyState"
 import { Icon } from "../ui/Icon"
 import { TaskCatalog } from "./TaskCatalog"
 
 type Props = {
   open: boolean
+  /** the task to show when the dialog opens (the one already chosen) */
   initialId: number | null
+  /** its catalog row, when the caller has it: difficulty and tags next to the statement */
+  picked?: TaskListItem | null
+  /** phones show one pane at a time: "statement" opens on the chosen task, "list" on the catalog */
+  startAt?: "list" | "statement"
   onClose: () => void
   onPick: (id: number) => void
 }
 
 /** The catalog in a modal: browse on the left, read the statement on the right, pick. */
-export const TaskPickerDialog = ({ open, initialId, onClose, onPick }: Props) => {
+export const TaskPickerDialog = ({ open, initialId, picked: initialItem = null, startAt = "list", onClose, onPick }: Props) => {
   const ref = useRef<HTMLDialogElement>(null)
   const [previewId, setPreviewId] = useState<number | null>(initialId)
-  const [picked, setPicked] = useState<TaskListItem | null>(null)
+  const [picked, setPicked] = useState<TaskListItem | null>(initialItem)
+  const [showList, setShowList] = useState(startAt === "list" || initialId === null)
+  const [wasOpen, setWasOpen] = useState(open)
+  if (open !== wasOpen) {
+    // the dialog stays mounted: every opening starts from what the page has chosen now, not from the first render
+    setWasOpen(open)
+    if (open) {
+      setPreviewId(initialId)
+      setPicked(initialItem)
+      setShowList(startAt === "list" || initialId === null)
+    }
+  }
   const [info, setInfo] = useState<{ id: number; task: TaskInfo | null; error: string | null } | null>(null)
 
   useEffect(() => {
@@ -54,27 +71,27 @@ export const TaskPickerDialog = ({ open, initialId, onClose, onPick }: Props) =>
             <h2 id="picker-title" className="font-mono text-lg font-bold">
               Choose a task
             </h2>
-            <button type="button" onClick={onClose} className={`${btn.ghost} px-2`} aria-label="Close">
+            <Button variant="ghost" onClick={onClose} className="px-2" aria-label="Close">
               <Icon name="x" className="h-5 w-5" />
-            </button>
+            </Button>
           </header>
           <div className="grid min-h-0 flex-1 grid-cols-1 md:grid-cols-[minmax(18rem,24rem)_1fr]">
-            <div className={`flex min-h-0 flex-col p-4 md:border-r md:border-card-border ${previewId !== null ? "max-md:hidden" : ""}`}>
+            <div className={`flex min-h-0 flex-col p-4 md:border-r md:border-card-border ${showList ? "" : "max-md:hidden"}`}>
               <TaskCatalog
                 selectedId={previewId}
                 onSelect={(id, task) => {
                   setPreviewId(id)
                   setPicked(task)
+                  setShowList(false)
                 }}
               />
             </div>
-            <div className={`flex min-h-0 flex-col gap-3 p-4 ${previewId === null ? "max-md:hidden" : ""}`}>
-              <button type="button" onClick={() => setPreviewId(null)} className={`${btn.ghost} -ml-2 self-start px-2 md:hidden`}>
-                <Icon name="back" />
+            <div className={`flex min-h-0 flex-col gap-3 p-4 ${showList ? "max-md:hidden" : ""}`}>
+              <Button variant="ghost" icon="back" onClick={() => setShowList(true)} className="-ml-2 self-start px-2 md:hidden">
                 All tasks
-              </button>
+              </Button>
               {previewId === null ? (
-                <p className="text-sm text-sub">Choose a task to read its statement.</p>
+                <EmptyState icon="book" title="Choose a task to read its statement." />
               ) : (
                 <TaskPanel
                   task={current?.task ?? null}
@@ -83,9 +100,9 @@ export const TaskPickerDialog = ({ open, initialId, onClose, onPick }: Props) =>
                   error={current?.error}
                   actions={
                     current?.task && (
-                      <button type="button" onClick={() => onPick(previewId)} className={btn.primary}>
+                      <Button variant="primary" onClick={() => onPick(previewId)}>
                         Pick for battle
-                      </button>
+                      </Button>
                     )
                   }
                 />
