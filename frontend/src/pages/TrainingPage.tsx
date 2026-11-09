@@ -9,6 +9,7 @@ import { EmptyState } from "../components/ui/EmptyState"
 import { useCatalogParams } from "../hooks/use-catalog-params"
 import { useMediaQuery } from "../hooks/use-media-query"
 import { usePageTitle } from "../hooks/use-page-title"
+import { throttledMessage } from "../lib/api"
 import { fetchTaskInfo, fetchTaskItem } from "../lib/tasks"
 import { authFetch } from "../lib/token-store"
 import { verdictStatus } from "../lib/verdict"
@@ -95,7 +96,7 @@ export const TrainingPage = () => {
 
   const status: SubmitStatus = submit.id === selectedId ? submit.status : { kind: "none" }
   const shownStatus: SubmitStatus =
-    cooldown > 0 && status.kind === "error" ? { kind: "error", message: `${status.message}\nToo frequent. Retry in ${cooldown} s.` } : status
+    cooldown > 0 && status.kind === "error" ? { kind: "error", message: throttledMessage(cooldown) } : status
   const solve = () => {
     editorRef.current?.scrollIntoView({ behavior: "smooth", block: "center" })
     editorRef.current?.focus({ preventScroll: true })

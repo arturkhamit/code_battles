@@ -50,6 +50,17 @@ const formatDrfErrors = (
   }
 }
 
+export const throttledMessage = (seconds?: number) =>
+  seconds ? `Too many requests, try again in ${seconds} s.` : "Too many requests, try again in a moment."
+
+/** Wait of a 429: the Retry-After header, else FastAPI's retry_after, else DRF's "Expected available in N seconds." */
+const throttleSeconds = (header: string | null, body: unknown): number | undefined => {
+  const fromBody = body && typeof body === "object" ? (body as Record<string, unknown>) : {}
+  const detail = typeof fromBody.detail === "string" ? fromBody.detail.match(/(\d+)\s*seconds?/i)?.[1] : undefined
+  const n = Math.ceil(Number(header) || Number(fromBody.retry_after) || Number(detail))
+  return n > 0 ? n : undefined
+}
+
 export const safeFetch = async <T = unknown>(
   url: string,
   options: RequestInit = {},
@@ -73,6 +84,20 @@ export const safeFetch = async <T = unknown>(
         ? Number.isFinite(retryHeader) && retryHeader > 0 ? Math.ceil(retryHeader) : 1
         : undefined
 
+    // one friendly text for every 429 (DRF says "Request was throttled", a proxy may answer with HTML)
+    const throttled = (body?: unknown): ApiResult<never> => ({
+      ok: false,
+      error: {
+        message: throttledMessage(throttleSeconds(response.headers.get("retry-after"), body)),
+        status: 429,
+        isHtml: false,
+        retryAfter,
+        body,
+      },
+    })
+
+    if (response.status === 429 && !contentType.includes("application/json")) return throttled()
+
     if (contentType.includes("text/html")) {
       const html = await response.text()
       const extracted = extractHtmlMessage(html)
@@ -93,6 +118,7 @@ export const safeFetch = async <T = unknown>(
       if (response.ok) {
         return { ok: true, data: json as T }
       }
+      if (response.status === 429) return throttled(json)
 
       const { message, fieldErrors } = formatDrfErrors(
         json as Record<string, unknown>,
