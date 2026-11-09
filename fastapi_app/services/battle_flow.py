@@ -9,7 +9,8 @@ meta (the task of the battle, from Django), the time-up timers and the idle clea
   battle:{id}:autostart "1" (SET NX) once a ranked battle is being auto-started: one starter only
 
 Ranked battles (matchmaking) add two in-process timers, like the time-up ones (lost on a
-restart: Django then removes an unstarted battle itself and rates a leaver as the loser):
+restart: Django then removes an unstarted battle itself and rates a leaver as the loser; the
+forfeit timers are re-armed when somebody reconnects to the running battle):
   no-show  armed by the first player who arrives; if the others do not, the battle is deleted
   forfeit  armed when a player leaves a running battle; the last one standing wins
 """
@@ -177,6 +178,7 @@ async def ranked_player_arrived(conn, assigned) -> None:
     battle_id = conn.battle_id
     if assigned.battle_status != "pending":
         _cancel(_forfeits.pop((battle_id, conn.user_id), None))
+        await _rearm_forfeits(battle_id)
         return
     if battle_id not in _no_show:
         _no_show[battle_id] = spawn(_no_show_timer(battle_id), name=f"no-show-{battle_id}")
@@ -240,6 +242,25 @@ async def ranked_player_left(battle_id: int, user_id: int) -> None:
     key = (battle_id, user_id)
     _cancel(_forfeits.pop(key, None))
     _forfeits[key] = spawn(_forfeit_timer(battle_id, user_id), name=f"forfeit-{battle_id}-{user_id}")
+
+
+async def _rearm_forfeits(battle_id: int) -> None:
+    """After a restart the forfeit timers are gone. Somebody is back in a running battle: if
+    Django says exactly one player is still in it, start the clock of everyone who left."""
+    try:
+        state = await django.battle_state(battle_id)
+    except django.DjangoError as exc:
+        logger.warning("Forfeit re-arm failed: %s", exc, extra={"battle_id": battle_id})
+        return
+    if state.get("status") != "active":
+        return
+    players = state["players"]
+    if sum(1 for p in players if p["status"] == "playing" and p["left_at"] is None) != 1:
+        return
+    for p in players:
+        gone = p["left_at"] is not None and not manager.user_present(battle_id, p["user_id"])
+        if gone and (battle_id, p["user_id"]) not in _forfeits:
+            await ranked_player_left(battle_id, p["user_id"])
 
 
 async def _forfeit_timer(battle_id: int, user_id: int) -> None:

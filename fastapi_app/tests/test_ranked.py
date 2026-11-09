@@ -7,6 +7,7 @@ import asyncio
 import pytest
 
 from core.config import settings
+from services import battle_flow
 
 from .conftest import next_id
 from .test_ws_battle import _eventually
@@ -135,3 +136,20 @@ async def test_unranked_battle_has_no_autostart_and_no_forfeit(server):
     await ws_a.close()
     await asyncio.sleep(2.0)
     assert "battle_finished" not in ws_b.events()
+
+
+async def test_forfeit_clocks_are_rearmed_when_a_player_returns_after_a_restart(server):
+    battle, (a, b) = ranked_battle(server)
+    ws_a, _ = await arrive(server, battle, a)
+    ws_b, _ = await arrive(server, battle, b)
+    await ws_b.wait_for("battle_started")
+    await ws_a.close()
+    await ws_b.close()
+    await _eventually(lambda: len(battle_flow._forfeits) == 2)  # noqa: SLF001
+    for timer in battle_flow._forfeits.values():  # noqa: SLF001
+        timer.cancel()
+    battle_flow._forfeits.clear()  # noqa: SLF001  (what a restart of this process does)
+
+    ws_b2, _ = await arrive(server, battle, b)
+    done = await ws_b2.wait_for("battle_finished", timeout=5)
+    assert done["data"] == {"winner_id": b, "winner_username": f"user{b}", "reason": "forfeit"}
