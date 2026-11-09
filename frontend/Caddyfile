@@ -47,7 +47,7 @@
 		respond 404
 	}
 
-	@django path /api/accounts/* /api/battles/* /admin /admin/* /static/* /health /ready
+	@django path /api/accounts/* /api/battles/* /api/ratings/* /api/matchmaking/* /admin /admin/* /static/* /health /ready
 	handle @django {
 		reverse_proxy django:8000
 	}
@@ -70,7 +70,14 @@
 	}
 
 	handle {
-		header /assets/* Cache-Control "public, max-age=31536000, immutable"
+		# index.html (and anything else unhashed) is always revalidated: an old copy would point at
+		# assets a new build has deleted. Only existing hashed files under /assets are immutable.
+		@hashed {
+			path /assets/*
+			file {path}
+		}
+		header @hashed Cache-Control "public, max-age=31536000, immutable"
+		header ?Cache-Control "no-cache"
 		try_files {path} /index.html
 		file_server
 	}
