@@ -371,3 +371,23 @@ def test_housekeeping_deletes_old_empty_ranked_lobbies_only(make_battle, make_us
 
     assert matchmaker.housekeeping() == 1
     assert set(Battle.objects.values_list("pk", flat=True)) == {young.pk, unranked.pk, running.pk}
+
+
+@pytest.mark.parametrize("call", [services.status, services.peek])
+def test_a_match_made_between_the_match_and_ticket_reads_is_not_reported_idle(
+    player, clock, tick, monkeypatch, call
+):
+    """QA round 2: capture() between the two reads made both look empty -> idle -> polling stopped."""
+    a, b = player(), player()
+    join(a), join(b)
+    real = queue.get_ticket
+    reads = []
+
+    def racing_get_ticket(uid):
+        reads.append(uid)
+        if uid == a.pk and len(reads) == (2 if call is services.status else 1):
+            tick()  # the neighbour's poll captures both tickets right now
+        return real(uid)
+
+    monkeypatch.setattr(queue, "get_ticket", racing_get_ticket)
+    assert call(a.pk, **({"tick": False} if call is services.status else {}))["status"] == "matched"

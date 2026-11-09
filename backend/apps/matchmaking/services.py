@@ -111,12 +111,13 @@ def _searching(ticket: queue.Ticket, now: int) -> dict:
 
 def peek(user_id: int) -> dict:
     """Status without heartbeat and tick: {status, mode}. A match whose battle is over is idle."""
-    value = _live_match(user_id)
-    if value is not None:
-        return {"status": "searching" if value == queue.PLACEHOLDER else "matched", "mode": None}
-    ticket = queue.get_ticket(user_id)
-    if ticket:
-        return {"status": "searching", "mode": ticket.mode}
+    for _ in range(2):  # the same ticket-for-match swap race as in status()
+        value = _live_match(user_id)
+        if value is not None:
+            return {"status": "searching" if value == queue.PLACEHOLDER else "matched", "mode": None}
+        ticket = queue.get_ticket(user_id)
+        if ticket:
+            return {"status": "searching", "mode": ticket.mode}
     return {"status": "idle", "mode": None}
 
 
@@ -136,16 +137,18 @@ def status(user_id: int, *, tick: bool = True) -> dict:
                 except Exception:
                     logger.exception("Matchmaker tick failed")
 
-    match = _live_match(user_id)
-    if match == queue.PLACEHOLDER:  # being created right now: still searching for the client
-        ticket = ticket or queue.get_ticket(user_id)
-        return _searching(ticket, queue.now_ms()) if ticket else {"status": "searching"}
-    if match is not None:
-        return _matched(user_id, int(match))
-
-    ticket = queue.get_ticket(user_id)
-    if ticket is not None:
-        return _searching(ticket, queue.now_ms())
+    # capture() swaps the ticket for mm:match atomically; if that lands between our two reads,
+    # both look empty and the client would stop polling a battle it is in, so read once more.
+    for _ in range(2):
+        match = _live_match(user_id)
+        if match == queue.PLACEHOLDER:  # being created right now: still searching for the client
+            ticket = ticket or queue.get_ticket(user_id)
+            return _searching(ticket, queue.now_ms()) if ticket else {"status": "searching"}
+        if match is not None:
+            return _matched(user_id, int(match))
+        ticket = queue.get_ticket(user_id)
+        if ticket is not None:
+            return _searching(ticket, queue.now_ms())
     if queue.timed_out(user_id):
         return {"status": "timeout"}
     return {"status": "idle"}
