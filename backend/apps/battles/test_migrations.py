@@ -120,3 +120,36 @@ def test_stage3_migrations_keep_the_data_and_move_the_default_rating_to_1200():
         assert (row.status, row.left_at) == ("disconnected", None)
     finally:
         migrate(latest())
+
+
+@pytest.mark.django_db(transaction=True)
+def test_pre_stage3_code_can_still_write_on_the_new_schema():
+    """Deploy window between migrate and the container swap, and any rollback: the old code
+    inserts profiles, battles and participants without the stage 3 columns."""
+    migrate(latest())
+    # the models as the old code sees them: their INSERTs name only the pre-stage-3 columns
+    old = MigrationExecutor(connection).loader.project_state(
+        [
+            ("accounts", "0008_profile_avatar_blank_user_last_login"),
+            ("battles", "0018_open_lobbies_unique_participants"),
+            ("ratings", "0001_initial"),
+        ]
+    ).apps  # fmt: skip
+    User, Profile, Battle, Participant = (
+        old.get_model(app, model)
+        for app, model in (
+            ("accounts", "User"), ("accounts", "Profile"),
+            ("battles", "Battle"), ("battles", "Participant"),
+        )
+    )  # fmt: skip
+    user = User.objects.create(username="old", email="old@example.com", password="x")
+    Profile.objects.create(user=user, avatar="http://a/b.png")
+    battle = Battle.objects.create(creator=user, task=1, max_participants=2)
+    Participant.objects.create(battle=battle, user=user)
+
+    from apps.accounts.models import Profile as NewProfile  # noqa: PLC0415
+
+    p = NewProfile.objects.get(user_id=user.pk)
+    assert (p.ranked_games, p.ranked_wins, p.ranked_draws, p.ranked_losses, p.peak_rating) == (
+        0, 0, 0, 0, 1200,
+    )  # fmt: skip
