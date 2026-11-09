@@ -197,25 +197,21 @@ export const UnrankedPage = () => {
                   <Button icon="book" onClick={() => openPicker("list")}>
                     Browse
                   </Button>
-                  <Button icon="shuffle" loading={rolling} onClick={handleRandom} aria-describedby="random-scope">
+                  <Button icon="shuffle" loading={rolling} onClick={handleRandom} title={filtered ? undefined : "Picks from any task"} aria-describedby={filtered ? "random-scope" : undefined}>
                     {rolling ? "Rolling…" : "Random task"}
                   </Button>
                 </div>
               }
             >
               <ChosenTask id={taskId} chosen={chosen} onBrowse={() => openPicker("list")} onRead={() => openPicker("statement")} />
-              <p id="random-scope" className="text-xs text-sub">
-                Random picks from {filterSummary(params)}
-                {filtered && (
-                  <>
-                    {" "}
-                    (the catalog filters).{" "}
-                    <button type="button" onClick={() => openPicker("list")} className="text-accent hover:underline">
-                      Change
-                    </button>
-                  </>
-                )}
-              </p>
+              {filtered && (
+                <p id="random-scope" className="text-xs text-sub">
+                  Random picks from {filterSummary(params)} (the catalog filters).{" "}
+                  <button type="button" onClick={() => openPicker("list")} className="text-accent hover:underline">
+                    Change
+                  </button>
+                </p>
+              )}
               {idOpen ? (
                 <Field id="task" label="Task ID" errors={taskErrors} help="Or type the task number.">
                   <DebouncedInput

@@ -21,6 +21,8 @@ export default defineConfig(({ mode }) => {
       proxy: {
         "/api/accounts": { target: django, changeOrigin: true },
         "/api/battles": { target: django, changeOrigin: true },
+        "/api/ratings": { target: django, changeOrigin: true },
+        "/api/matchmaking": { target: django, changeOrigin: true },
         "/api/tasks": { target: fastapi, changeOrigin: true },
         "/ws": { target: fastapi, ws: true, changeOrigin: true },
       },
