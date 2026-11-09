@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react"
+import { ratedRows } from "../lib/rating"
 import { fetchBattleResult } from "../lib/ratings"
 import type { RatingChangeRow } from "../types/rating"
 
@@ -30,7 +31,7 @@ export const useRatingResult = (battleId: number, enabled: boolean, wsRows: Rati
       const result = await fetchBattleResult(battleId)
       if (cancelled) return
       if (result.ok && result.data.rated) {
-        const rows = result.data.players.filter((p): p is RatingChangeRow => p.rating_after !== null && p.rating_before !== null && p.delta !== null)
+        const rows = ratedRows(result.data.players)
         return rows.length ? setRest(rows) : setFailed(true)
       }
       // 403/404: nothing to wait for. Otherwise (not counted yet, or a hiccup) try again a few times.

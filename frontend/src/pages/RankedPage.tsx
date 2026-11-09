@@ -99,7 +99,7 @@ const RecentMatches = ({ username }: { username: string }) => {
       {state && "matches" in state && (state.matches.length === 0 ? (
         <EmptyState icon="swords" title="No ranked matches yet">Find a match and your results will show up here.</EmptyState>
       ) : (
-        <MatchList matches={state.matches} />
+        <MatchList matches={state.matches} own />
       ))}
     </Card>
   )

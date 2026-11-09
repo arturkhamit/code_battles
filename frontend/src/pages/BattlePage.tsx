@@ -192,7 +192,7 @@ const CancelledNotice = () => {
 
 const BattleView = ({ battleId, role, invite, userId, username }: BattleViewProps) => {
   const [known] = useState(() => getKnownBattle(battleId))
-  const battle = useBattle({ battleId, role, invite }, userId)
+  const battle = useBattle({ battleId, role, invite }, userId, username)
   const { state, taskInfo, timer } = battle
   const finishedRanked = state.ranked && state.phase === "finished"
   const rating = useRatingResult(battleId, finishedRanked, state.ratingChanges)
@@ -256,11 +256,12 @@ const BattleView = ({ battleId, role, invite, userId, username }: BattleViewProp
           {state.opponentLeft} left the battle. If they do not come back within 60 s, you win by forfeit.
         </p>
       )}
-      {state.closed && !state.cancelled && (
+      {battle.lookingUp && <p role="status" className="text-sm text-sub">Loading the result…</p>}
+      {state.closed && !state.cancelled && !battle.lookingUp && (
         <div role="alert" className="rounded-lg border border-error/60 bg-error/10 p-3 text-sm text-error">
           <p className="font-semibold">{state.closed.message}</p>
           <div className="mt-2 flex flex-wrap gap-3 text-xs">
-            {state.closed.code === 4409 && role !== "spectator" && (
+            {state.closed.code === 4409 && role !== "spectator" && !state.ranked && (
               <Link to={watchLink} className="font-bold underline">Watch as a spectator</Link>
             )}
             {state.closed.code === 4001 && (

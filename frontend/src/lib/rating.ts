@@ -1,4 +1,5 @@
-import type { HistoryPoint, LeagueKey, MatchResult } from "../types/rating"
+import type { BattleResult } from "../types/battle"
+import type { BattleRatingResult, HistoryPoint, LeagueKey, MatchResult, RatingChangeRow } from "../types/rating"
 
 const MINUS = "−"
 
@@ -68,5 +69,23 @@ export const chartGeometry = (points: Pick<HistoryPoint, "rating">[]): ChartGeom
     from: ratings[0],
     to: ratings[ratings.length - 1],
     peak: hi,
+  }
+}
+
+/** The players whose rating was counted (the REST rows are null for the others). */
+export const ratedRows = (players: BattleRatingResult["players"]) =>
+  players.filter((p): p is RatingChangeRow => p.rating_after !== null && p.rating_before !== null && p.delta !== null)
+
+/**
+ * The verdict of a finished battle from GET battles/<id>/result/, for a visitor who missed the WS events.
+ * REST has no user ids (winnerId is only "me" or "someone else") and calls a forfeit "solved": a player with outcome "left" gives it away.
+ */
+export const storedBattleResult = (data: BattleRatingResult, me: { id: number; username: string }): BattleResult => {
+  const winner = data.winner?.username ?? null
+  const forfeit = winner !== null && data.players.some((p) => p.outcome === "left")
+  return {
+    winnerId: winner === null ? null : winner === me.username ? me.id : -1,
+    winnerName: winner,
+    reason: forfeit ? "forfeit" : winner === null ? "time_up" : "solved",
   }
 }

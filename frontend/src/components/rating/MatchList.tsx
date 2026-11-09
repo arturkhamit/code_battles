@@ -12,7 +12,8 @@ const resultStyle: Record<MatchResult, { tone: BadgeTone; icon: IconName }> = {
   left: { tone: "neutral", icon: "logout" },
 }
 
-export const MatchList = ({ matches }: { matches: MatchRow[] }) => (
+/** own: the matches of the signed-in user, whose battle opens with its result (only a participant may see it; a ranked battle is closed to spectators). */
+export const MatchList = ({ matches, own = false }: { matches: MatchRow[]; own?: boolean }) => (
   <ul className="flex flex-col gap-2">
     {matches.map((m) => {
       const style = resultStyle[m.result] ?? { tone: "neutral" as const, icon: "dot" as const }
@@ -51,9 +52,13 @@ export const MatchList = ({ matches }: { matches: MatchRow[] }) => (
             )}
             <span className="flex flex-col items-end text-xs text-sub">
               <time dateTime={m.finished_at}>{formatDate(m.finished_at)}</time>
-              <Link to={`/battle/${m.battle_id}?role=spectator`} className="num text-sub hover:text-accent hover:underline" aria-label={`Battle ${m.battle_id}`}>
-                #{m.battle_id}
-              </Link>
+              {own || !m.ranked ? (
+                <Link to={`/battle/${m.battle_id}${own ? "" : "?role=spectator"}`} className="num text-sub hover:text-accent hover:underline" aria-label={`Battle ${m.battle_id}`}>
+                  #{m.battle_id}
+                </Link>
+              ) : (
+                <span className="num">#{m.battle_id}</span>
+              )}
             </span>
           </div>
         </li>

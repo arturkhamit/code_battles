@@ -7,6 +7,8 @@ import {
   rememberBattle,
   resolveInvite,
 } from "../lib/battles"
+import { ratedRows, storedBattleResult } from "../lib/rating"
+import { fetchBattleResult } from "../lib/ratings"
 import { authFetch } from "../lib/token-store"
 import { verdictStatus } from "../lib/verdict"
 import type {
@@ -28,7 +30,9 @@ const MAX_LOGS = 500
 
 type Action =
   | { type: "LOG"; entry: LogEntry }
-  | { type: "JOINED"; isSpectator: boolean; isCreator: boolean; count: number; facts: BattleFacts; ranked: boolean }
+  | { type: "JOINED"; isSpectator: boolean; isCreator: boolean; count: number; facts: BattleFacts; ranked: boolean; finished: boolean }
+  // GET battles/<id>/result/ for a visitor who came after the end: result is null while the battle is not finished
+  | { type: "STORED"; ranked: boolean; result: BattleResult | null; rows: RatingChangeRow[] | null }
   | { type: "RATINGS"; rows: RatingChangeRow[] }
   | { type: "CANCELLED"; reason: string }
   | { type: "OPPONENT"; left: string | null }
@@ -53,10 +57,17 @@ const reducer = (state: BattleState, action: Action): BattleState => {
         participantsCount: action.count,
         facts: action.facts,
         ranked: action.ranked,
-        phase: state.phase === "connecting" ? "lobby" : state.phase,
+        phase: state.phase === "connecting" ? (action.finished ? "finished" : "lobby") : state.phase,
       }
     case "FINISHED":
       return { ...state, phase: "finished", result: action.result }
+    case "STORED":
+      return {
+        ...state,
+        ranked: action.ranked,
+        ratingChanges: action.rows,
+        ...(action.result && { phase: "finished" as const, result: action.result, closed: null }),
+      }
     case "RATINGS":
       return { ...state, ratingChanges: action.rows }
     case "OPPONENT":
@@ -113,7 +124,7 @@ const initState = (battleId: number): BattleState => ({
 })
 
 /** One battle, from mount to unmount: BattlePage remounts it (key) for another battle or role. */
-export const useBattle = (target: WsTarget, userId: number) => {
+export const useBattle = (target: WsTarget, userId: number, username: string) => {
   const { battleId } = target
   const [state, dispatch] = useReducer(reducer, battleId, initState)
   const [taskInfo, setTaskInfo] = useState<TaskInfo | null>(null)
@@ -138,6 +149,7 @@ export const useBattle = (target: WsTarget, userId: number) => {
             isSpectator: spectating,
             isCreator: is_creator,
             ranked: event.data.ranked === true,
+            finished: event.data.battle_status === "finished",
             count: players_count,
             facts: {
               type,
@@ -292,6 +304,31 @@ export const useBattle = (target: WsTarget, userId: number) => {
     }
   }, [state.taskId, addLog])
 
+  // A battle that is over when we come (reload, a forfeit): the WS has no events for it, REST has the result.
+  const [lookedUp, setLookedUp] = useState(false)
+  const needLookup =
+    !state.result && !state.cancelled && (state.phase === "finished" || (state.closed?.code === 4409 && role !== "spectator"))
+  useEffect(() => {
+    if (!needLookup) return
+    let cancelled = false
+    fetchBattleResult(battleId).then((result) => {
+      if (cancelled) return
+      if (result.ok) {
+        const finished = result.data.status === "finished"
+        dispatch({
+          type: "STORED",
+          ranked: result.data.ranked,
+          result: finished ? storedBattleResult(result.data, { id: userId, username }) : null,
+          rows: result.data.rated ? ratedRows(result.data.players) : null,
+        })
+      }
+      setLookedUp(true) // 403/404/hiccup: nothing to show, the page keeps its message
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [needLookup, battleId, userId, username])
+
   const handleStart = useCallback(() => {
     if (send({ action: "start_battle_request" })) {
       addLog("Asking the server to start the battle...", "system")
@@ -324,5 +361,5 @@ export const useBattle = (target: WsTarget, userId: number) => {
 
   const clearError = useCallback(() => dispatch({ type: "CLEAR_ERROR" }), [])
 
-  return { state, taskInfo, timer, handleStart, handleSubmit, handleChat, clearError }
+  return { state, taskInfo, timer, lookingUp: needLookup && !lookedUp, handleStart, handleSubmit, handleChat, clearError }
 }

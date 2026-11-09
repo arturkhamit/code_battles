@@ -9,6 +9,7 @@ import { Button } from "../components/ui/Button"
 import { Card } from "../components/ui/Card"
 import { EmptyState } from "../components/ui/EmptyState"
 import { Skeleton } from "../components/ui/Skeleton"
+import { useAuthContext } from "../hooks/auth-context"
 import { usePageTitle } from "../hooks/use-page-title"
 import type { ApiError } from "../lib/api"
 import { fetchHistory, fetchMatches, fetchPlayer } from "../lib/ratings"
@@ -97,6 +98,8 @@ const History = ({ username }: { username: string }) => {
 }
 
 const Matches = ({ username }: { username: string }) => {
+  const { auth } = useAuthContext()
+  const own = auth.status === "authenticated" && auth.user.username === username
   const [page, setPage] = useState(0)
   const m = useRemote(() => fetchMatches(username, MATCHES, page * MATCHES), [username, page])
   const data = m.value && "data" in m.value ? m.value.data : null
@@ -111,7 +114,7 @@ const Matches = ({ username }: { username: string }) => {
       {data && (data.results.length === 0 ? (
         <EmptyState icon="swords" title="No matches yet">Finished battles of this player show up here.</EmptyState>
       ) : (
-        <MatchList matches={data.results as MatchRow[]} />
+        <MatchList matches={data.results as MatchRow[]} own={own} />
       ))}
       {data && data.count > MATCHES && (
         <nav className="mt-3 flex items-center justify-between text-xs text-sub" aria-label="Match pages">

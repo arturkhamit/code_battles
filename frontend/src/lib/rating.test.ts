@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
-import { chartGeometry, formatDelta, leagueProgress, ordinal, winRate } from "./rating"
+import type { BattleRatingResult } from "../types/rating"
+import { chartGeometry, formatDelta, leagueProgress, ordinal, ratedRows, storedBattleResult, winRate } from "./rating"
 
 describe("formatDelta", () => {
   it("always carries a sign", () => {
@@ -48,5 +49,33 @@ describe("chartGeometry", () => {
   it("does not divide by zero when the rating never moved", () => {
     const g = chartGeometry([{ rating: 1200 }, { rating: 1200 }])!
     expect(g.line).not.toMatch(/NaN|Infinity/)
+  })
+})
+
+describe("storedBattleResult", () => {
+  const me = { id: 7, username: "ann" }
+  const player = (username: string, outcome: string, rated = true) => ({
+    username, place: 1, outcome,
+    rating_before: rated ? 1200 : null, rating_after: rated ? 1210 : null, delta: rated ? 10 : null,
+  })
+  const data = (winner: string | null, players: BattleRatingResult["players"]) =>
+    ({ battle_id: 1, ranked: true, type: "1v1", status: "finished", reason: winner ? "solved" : "time_up", winner: winner ? { username: winner } : null, rated: true, players }) as BattleRatingResult
+
+  it("knows my win and a solved battle", () => {
+    expect(storedBattleResult(data("ann", [player("ann", "win"), player("bob", "loss")]), me)).toEqual({ winnerId: 7, winnerName: "ann", reason: "solved" })
+  })
+  it("never takes someone else's win for mine", () => {
+    const r = storedBattleResult(data("bob", [player("ann", "loss"), player("bob", "win")]), me)
+    expect(r.winnerId).not.toBe(7)
+    expect(r.winnerName).toBe("bob")
+  })
+  it("reads a forfeit from the player who left", () => {
+    expect(storedBattleResult(data("bob", [player("ann", "left"), player("bob", "win")]), me).reason).toBe("forfeit")
+  })
+  it("is a time_up draw without a winner", () => {
+    expect(storedBattleResult(data(null, [player("ann", "draw"), player("bob", "draw")]), me)).toEqual({ winnerId: null, winnerName: null, reason: "time_up" })
+  })
+  it("keeps only the counted rows", () => {
+    expect(ratedRows([player("ann", "win"), player("bob", "loss", false)]).map((p) => p.username)).toEqual(["ann"])
   })
 })
