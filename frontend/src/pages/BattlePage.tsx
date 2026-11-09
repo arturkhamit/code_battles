@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react"
-import { Link, useParams, useSearchParams } from "react-router-dom"
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom"
 import { CodePanel } from "../components/CodePanel"
 import { ErrorBanner } from "../components/ErrorBanner"
 import { FloatingCard } from "../components/layout/FloatingCard"
@@ -9,9 +9,12 @@ import { Badge, type BadgeTone } from "../components/ui/Badge"
 import { Button } from "../components/ui/Button"
 import { Card, type CardVariant } from "../components/ui/Card"
 import { Icon, type IconName } from "../components/ui/Icon"
+import { RankedActions, RankedResult } from "../components/rating/RankedResult"
 import { useAuthContext } from "../hooks/auth-context"
+import { useMyRating } from "../hooks/my-rating-context"
 import { useBattle } from "../hooks/use-battle"
 import { usePageTitle } from "../hooks/use-page-title"
+import { useRatingResult, type RatingOutcome } from "../hooks/use-rating-result"
 import { battleLink, getKnownBattle, rememberBattle } from "../lib/battles"
 import { buttonClass } from "../lib/ui"
 import type { BattleResult, BattleState } from "../types/battle"
@@ -61,27 +64,53 @@ const Fact = ({ label, value }: { label: string; value: string }) => (
   </div>
 )
 
+const RANKED_WAIT_S = 60
+
+/** A matchmaking lobby starts by itself when everyone is in; if nobody else comes in 60 s the server cancels it. */
+const RankedWait = ({ players, max }: { players: number; max?: number }) => {
+  const [left, setLeft] = useState(RANKED_WAIT_S)
+  useEffect(() => {
+    const t = setInterval(() => setLeft((n) => Math.max(0, n - 1)), 1000)
+    return () => clearInterval(t)
+  }, [])
+  return (
+    <div className="flex flex-col gap-1" role="status">
+      <p className="flex items-center gap-2 text-sm text-warn">
+        <Icon name="users" className="h-4 w-4" />
+        <span className="num">Waiting for opponents ({left} s)</span>
+      </p>
+      <p className="text-xs text-sub">
+        {players}/{max ?? "?"} here. The battle starts by itself when everyone is in; if an opponent does not show up, the match is cancelled and your rating stays as it is.
+      </p>
+    </div>
+  )
+}
+
 const LobbyCard = ({ state, battleId, inviteCode, onStart }: { state: BattleState; battleId: number; inviteCode?: string; onStart: () => void }) => {
   const players = state.participantsCount ?? 0
   const max = state.facts?.maxParticipants
-  const canStart = state.isCreator && !state.isSpectator && players >= 2
+  const canStart = state.isCreator && !state.isSpectator && players >= 2 && !state.ranked
   return (
     <div className="flex flex-col gap-4 rounded-lg bg-surface-2 p-4">
-      <p className="text-sm text-warn">
-        Lobby · {players}/{max ?? "?"} players
-        {state.isCreator
-          ? players < 2
-            ? " · share the link, you can start when a second player is in"
-            : " · ready when you are"
-          : " · waiting for the creator to start"}
-      </p>
+      {state.ranked ? (
+        <RankedWait players={players} max={max} />
+      ) : (
+        <p className="text-sm text-warn">
+          Lobby · {players}/{max ?? "?"} players
+          {state.isCreator
+            ? players < 2
+              ? " · share the link, you can start when a second player is in"
+              : " · ready when you are"
+            : " · waiting for the creator to start"}
+        </p>
+      )}
       <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <Fact label="Type" value={state.facts?.type === "group" ? "Group" : "1v1 duel"} />
+        <Fact label="Type" value={state.ranked ? "Ranked" : state.facts?.type === "group" ? "Group" : "1v1 duel"} />
         <Fact label="Duration" value={state.facts?.durationMinutes ? `${Math.round(state.facts.durationMinutes)} min` : "—"} />
         <Fact label="Players" value={`${players} of ${max ?? "?"}`} />
-        <Fact label="Created by" value={state.isCreator ? "You" : state.facts?.creatorName ?? "—"} />
+        <Fact label="Created by" value={state.ranked ? "Matchmaking" : state.isCreator ? "You" : state.facts?.creatorName ?? "—"} />
       </dl>
-      <InviteLink link={battleLink(battleId, inviteCode)} />
+      {!state.ranked && <InviteLink link={battleLink(battleId, inviteCode)} />}
       {canStart && (
         <Button variant="primary" icon="play" onClick={onStart} aria-label="Start battle">
           Start battle
@@ -91,15 +120,23 @@ const LobbyCard = ({ state, battleId, inviteCode, onStart }: { state: BattleStat
   )
 }
 
-const ResultCard = ({ result, userId, isSpectator, taskId }: { result: BattleResult; userId: number; isSpectator: boolean; taskId: number | null }) => {
+type ResultCardProps = { result: BattleResult; userId: number; isSpectator: boolean; taskId: number | null; ranked: boolean; rating: RatingOutcome; username: string }
+
+const ResultCard = ({ result, userId, isSpectator, taskId, ranked, rating, username }: ResultCardProps) => {
   const won = result.winnerId !== null && result.winnerId === userId
   const draw = result.winnerId === null
   const title = draw ? "Draw" : won ? "Victory" : isSpectator ? `${result.winnerName ?? "A player"} won` : "Defeat"
   const line = draw
     ? result.reason === "time_up" ? "Time ran out before anyone passed every test." : "The battle ended without a winner."
-    : won
-      ? "Your solution passed every test first."
-      : `${result.winnerName ?? "Your opponent"} passed every test first.`
+    : result.reason === "forfeit"
+      ? won
+        ? "Your opponent left the battle."
+        : isSpectator
+          ? "A player left the battle."
+          : "You were away for over a minute, so the battle was forfeited."
+      : won
+        ? "Your solution passed every test first."
+        : `${result.winnerName ?? "Your opponent"} passed every test first.`
   const variant: CardVariant = won ? "result-win" : draw ? "result-draw" : isSpectator ? "default" : "result-loss"
   const icon: IconName = won ? "trophy" : draw ? "shield" : "swords"
   const tone = won ? "text-win" : draw ? "text-draw" : isSpectator ? "text-text" : "text-loss"
@@ -112,27 +149,59 @@ const ResultCard = ({ result, userId, isSpectator, taskId }: { result: BattleRes
         </p>
         <p className="mt-1 text-sm text-sub">{line}</p>
       </div>
+      {ranked && <RankedResult outcome={rating} username={username} />}
       <div className="flex flex-wrap gap-2">
-        <Link to={taskId ? `/unranked?task=${taskId}` : "/unranked"} className={buttonClass("primary")}>
-          New battle
-        </Link>
-        <Link to="/unranked" className={buttonClass("secondary")}>
-          Back to lobbies
-        </Link>
-        <Link to={taskId ? `/training?task=${taskId}` : "/training"} className={buttonClass("ghost")}>
-          Practice this task
-        </Link>
+        {ranked ? (
+          <RankedActions taskId={taskId} />
+        ) : (
+          <>
+            <Link to={taskId ? `/unranked?task=${taskId}` : "/unranked"} className={buttonClass("primary")}>
+              New battle
+            </Link>
+            <Link to="/unranked" className={buttonClass("secondary")}>
+              Back to lobbies
+            </Link>
+            <Link to={taskId ? `/training?task=${taskId}` : "/training"} className={buttonClass("ghost")}>
+              Practice this task
+            </Link>
+          </>
+        )}
       </div>
     </Card>
   )
 }
 
-type BattleViewProps = { battleId: number; role?: string; invite?: string; userId: number }
+type BattleViewProps = { battleId: number; role?: string; invite?: string; userId: number; username: string }
 
-const BattleView = ({ battleId, role, invite, userId }: BattleViewProps) => {
+const CANCEL_REDIRECT_S = 5
+
+const CancelledNotice = () => {
+  const navigate = useNavigate()
+  useEffect(() => {
+    const t = setTimeout(() => navigate("/ranked"), CANCEL_REDIRECT_S * 1000)
+    return () => clearTimeout(t)
+  }, [navigate])
+  return (
+    <div role="alert" className="flex flex-col items-start gap-2 rounded-xl border border-warn/50 bg-warn/10 p-4">
+      <p className="font-semibold text-warn">Match cancelled</p>
+      <p className="text-sm text-text/90">An opponent did not show up in time. Your rating did not change. Taking you back to ranked…</p>
+      <Link to="/ranked" className={buttonClass("primary")}>Back to ranked</Link>
+    </div>
+  )
+}
+
+const BattleView = ({ battleId, role, invite, userId, username }: BattleViewProps) => {
   const [known] = useState(() => getKnownBattle(battleId))
   const battle = useBattle({ battleId, role, invite }, userId)
   const { state, taskInfo, timer } = battle
+  const finishedRanked = state.ranked && state.phase === "finished"
+  const rating = useRatingResult(battleId, finishedRanked, state.ratingChanges)
+  const { refresh: refreshMyRating } = useMyRating()
+  const ratingReady = rating.state === "ready"
+  useEffect(() => {
+    // the header shows my rating: it changed
+    if (ratingReady) refreshMyRating()
+  }, [ratingReady, refreshMyRating])
   usePageTitle(state.phase === "active" ? `${timer.label} · Battle #${battleId}` : `Battle #${battleId}`)
 
   useEffect(() => {
@@ -176,12 +245,18 @@ const BattleView = ({ battleId, role, invite, userId }: BattleViewProps) => {
             You are watching
           </span>
         )}
-        <Link to="/unranked" className={`${buttonClass("danger", "sm")} ml-auto`} aria-label="Leave the battle">
+        <Link to={state.ranked ? "/ranked" : "/unranked"} className={`${buttonClass("danger", "sm")} ml-auto`} aria-label="Leave the battle">
           Leave
         </Link>
       </header>
 
-      {state.closed && (
+      {state.cancelled && <CancelledNotice />}
+      {state.ranked && state.facts?.type === "1v1" && state.phase === "active" && state.opponentLeft && !state.isSpectator && (
+        <p role="status" className="rounded-lg border border-warn/50 bg-warn/10 px-4 py-3 text-sm text-warn">
+          {state.opponentLeft} left the battle. If they do not come back within 60 s, you win by forfeit.
+        </p>
+      )}
+      {state.closed && !state.cancelled && (
         <div role="alert" className="rounded-lg border border-error/60 bg-error/10 p-3 text-sm text-error">
           <p className="font-semibold">{state.closed.message}</p>
           <div className="mt-2 flex flex-wrap gap-3 text-xs">
@@ -191,7 +266,7 @@ const BattleView = ({ battleId, role, invite, userId }: BattleViewProps) => {
             {state.closed.code === 4001 && (
               <button type="button" onClick={() => window.location.reload()} className="font-bold underline">Use this tab</button>
             )}
-            <Link to="/unranked" className="underline">Back to lobbies</Link>
+            <Link to={state.ranked ? "/ranked" : "/unranked"} className="underline">{state.ranked ? "Back to ranked" : "Back to lobbies"}</Link>
           </div>
         </div>
       )}
@@ -207,7 +282,7 @@ const BattleView = ({ battleId, role, invite, userId }: BattleViewProps) => {
             <LobbyCard state={state} battleId={battleId} inviteCode={inviteCode} onStart={battle.handleStart} />
           )}
           {state.result && (
-            <ResultCard result={state.result} userId={userId} isSpectator={state.isSpectator} taskId={state.taskId} />
+            <ResultCard result={state.result} userId={userId} isSpectator={state.isSpectator} taskId={state.taskId} ranked={state.ranked} rating={rating} username={username} />
           )}
           <CodePanel
             phase={state.phase}
@@ -234,6 +309,7 @@ export const BattlePage = () => {
   const role = params.get("role") ?? undefined
   const invite = params.get("invite") ?? undefined
   const userId = auth.status === "authenticated" ? auth.user.id : 0
+  const username = auth.status === "authenticated" ? auth.user.username : ""
 
   if (!Number.isInteger(battleId) || battleId <= 0) {
     return (
@@ -246,5 +322,5 @@ export const BattlePage = () => {
   }
 
   // a new battle, role or invite is a new connection with a fresh state
-  return <BattleView key={`${battleId}:${role}:${invite}`} battleId={battleId} role={role} invite={invite} userId={userId} />
+  return <BattleView key={`${battleId}:${role}:${invite}`} battleId={battleId} role={role} invite={invite} userId={userId} username={username} />
 }
