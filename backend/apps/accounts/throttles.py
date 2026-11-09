@@ -4,10 +4,10 @@ counters live in the Django cache (Redis). The client IP honours REST_FRAMEWORK[
 
 import hashlib
 
-from rest_framework.throttling import SimpleRateThrottle
+from apps.battles.throttles import _FailOpenThrottle  # Redis down: let the request through
 
 
-class IPThrottle(SimpleRateThrottle):
+class IPThrottle(_FailOpenThrottle):
     """Per client IP. Unlike AnonRateThrottle it also counts requests that carry a valid
     token, so attaching any access token does not lift the limit."""
 
@@ -30,7 +30,7 @@ class RefreshThrottle(IPThrottle):
     scope = "refresh"
 
 
-class LoginUsernameThrottle(SimpleRateThrottle):
+class LoginUsernameThrottle(_FailOpenThrottle):
     """Per username in the body, whatever the IP: stops a distributed guess of one password."""
 
     scope = "login_user"

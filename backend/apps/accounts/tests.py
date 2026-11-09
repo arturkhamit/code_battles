@@ -328,3 +328,15 @@ def test_refresh_is_limited_to_30_a_minute_per_ip(api):
     for _ in range(30):
         assert refresh(api, "not-a-token").status_code == 400
     assert_throttled(refresh(api, "not-a-token"))
+
+
+@pytest.mark.django_db
+def test_register_and_login_work_when_redis_is_down(api, monkeypatch):
+    from django.core.cache.backends.redis import RedisCache  # noqa: PLC0415
+    from rest_framework.throttling import SimpleRateThrottle  # noqa: PLC0415
+
+    dead = RedisCache("redis://127.0.0.1:1/0", {})
+    monkeypatch.setattr(SimpleRateThrottle, "cache", dead)
+    assert register(api).status_code == 201
+    assert login(api).status_code == 200
+    assert refresh(api, "not-a-token").status_code == 400
