@@ -27,6 +27,7 @@ urlpatterns = [
     # public: JWT or AllowAny
     path("api/accounts/", include("apps.accounts.urls")),
     path("api/battles/", include("apps.battles.urls")),
+    path("api/ratings/", include("apps.ratings.urls")),
     # internal: FastAPI only, Bearer INTERNAL_API_TOKEN (apps.battles.permissions);
     # must never be routed from the public entry point
     path("internal/battles/", include("apps.battles.internal_urls")),
