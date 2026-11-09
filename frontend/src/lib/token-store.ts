@@ -11,15 +11,18 @@ const STORAGE_KEYS = {
 // memory and the session lasts until the page is closed.
 const memory = new Map<string, string>()
 const read = (key: string) => {
+  const kept = memory.get(key) // newer than storage: it is only here because storage refused it
+  if (kept !== undefined) return kept
   try {
-    return localStorage.getItem(key) ?? memory.get(key) ?? null
+    return localStorage.getItem(key)
   } catch {
-    return memory.get(key) ?? null
+    return null
   }
 }
 const write = (key: string, value: string) => {
   try {
     localStorage.setItem(key, value)
+    memory.delete(key)
   } catch {
     memory.set(key, value)
   }

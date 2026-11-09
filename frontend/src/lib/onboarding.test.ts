@@ -57,6 +57,13 @@ describe("onboarding storage", () => {
     expect(() => markSeen(1, "ranked")).not.toThrow()
   })
 
+  it("shows nothing when storage reads but takes no write (full)", () => {
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new DOMException("full", "QuotaExceededError")
+    })
+    expect(hasSeen(1, "welcome")).toBe(true)
+  })
+
   it("tells subscribers about a mark", () => {
     const fn = vi.fn()
     const off = subscribeGuides(fn)

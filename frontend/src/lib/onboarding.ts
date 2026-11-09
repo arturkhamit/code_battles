@@ -45,11 +45,22 @@ export const guidesEnabled = () => {
   }
 }
 
+// Full storage (quota) reads fine but takes no mark: the guide would come back on every load.
+const writable = () => {
+  try {
+    localStorage.setItem("cb:guide:probe", "1")
+    localStorage.removeItem("cb:guide:probe")
+    return true
+  } catch {
+    return false
+  }
+}
+
 /** True also when guides are off or storage is unusable: "do not show it". */
 export const hasSeen = (userId: number, id: GuideId) => {
   if (!guidesEnabled()) return true
   const seen = readSeen(userId)
-  return seen === null || seen.includes(id)
+  return seen === null || seen.includes(id) || !writable() // probed only when it would show
 }
 
 export const markSeen = (userId: number, id: GuideId) => {
