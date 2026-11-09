@@ -4,12 +4,13 @@ import { CodePanel } from "../components/CodePanel"
 import { TaskCatalog } from "../components/catalog/TaskCatalog"
 import { FloatingCard } from "../components/layout/FloatingCard"
 import { TaskPanel } from "../components/TaskPanel"
-import { Icon } from "../components/ui/Icon"
+import { Button } from "../components/ui/Button"
+import { EmptyState } from "../components/ui/EmptyState"
 import { useCatalogParams } from "../hooks/use-catalog-params"
+import { useMediaQuery } from "../hooks/use-media-query"
 import { usePageTitle } from "../hooks/use-page-title"
 import { fetchTaskInfo, fetchTaskItem } from "../lib/tasks"
 import { authFetch } from "../lib/token-store"
-import { btn } from "../lib/ui"
 import { verdictStatus } from "../lib/verdict"
 import { CONFIG } from "../config"
 import type { Language, SubmitStatus } from "../types/battle"
@@ -50,7 +51,9 @@ export const TrainingPage = () => {
   const { update, taskId } = useCatalogParams()
   const [rows, setRows] = useState<TaskListItem[]>([])
   // the first task stands in on wide screens until one is chosen; phones show the list instead
-  const selectedId = taskId ?? rows[0]?.id ?? null
+  // (and highlight nothing in it)
+  const wide = useMediaQuery("(min-width: 1024px)")
+  const selectedId = taskId ?? (wide ? rows[0]?.id : null) ?? null
   const { task, error, item } = useTask(selectedId, rows)
   const [submit, setSubmit] = useState<{ id: number | null; status: SubmitStatus }>({ id: null, status: { kind: "none" } })
   const [cooldown, setCooldown] = useState(0)
@@ -110,12 +113,11 @@ export const TrainingPage = () => {
 
       <div className={`grid min-h-0 min-w-0 grid-cols-1 gap-4 xl:grid-cols-[1fr_1.15fr] ${taskId ? "" : "max-lg:hidden"}`}>
         <FloatingCard aria-label="Problem statement" className="min-h-0">
-          <button type="button" onClick={() => update({ task: null })} className={`${btn.ghost} -ml-2 mb-2 self-start px-2 lg:hidden`}>
-            <Icon name="back" />
+          <Button variant="ghost" icon="back" onClick={() => update({ task: null })} className="-ml-2 mb-2 self-start px-2 lg:hidden">
             All problems
-          </button>
+          </Button>
           {selectedId === null && !error ? (
-            <p className="text-sm text-sub">Choose a problem from the list.</p>
+            <EmptyState icon="book" title="Choose a problem from the list." />
           ) : (
             <TaskPanel
               task={task}
@@ -125,13 +127,12 @@ export const TrainingPage = () => {
               actions={
                 task && (
                   <>
-                    <button type="button" onClick={solve} className={`${btn.primary} xl:hidden`}>
+                    <Button variant="primary" onClick={solve} className="xl:hidden">
                       Solve
-                    </button>
-                    <button type="button" onClick={() => navigate(`/unranked?task=${task.id}`)} className={btn.secondary}>
-                      <Icon name="lightning" />
+                    </Button>
+                    <Button icon="lightning" onClick={() => navigate(`/unranked?task=${task.id}`)}>
                       Pick for battle
-                    </button>
+                    </Button>
                   </>
                 )
               }

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { Link, Outlet, useLocation } from "react-router-dom"
 import { useAuthContext } from "../../hooks/auth-context"
 import { btn } from "../../lib/ui"
@@ -23,13 +23,27 @@ export const AppLayout = () => {
     setMenuPath(location.pathname)
     setMenuOpen(false)
   }
+  const headerRef = useRef<HTMLElement>(null)
+  const toggleRef = useRef<HTMLButtonElement>(null)
   const username = auth.status === "authenticated" ? auth.user.username : ""
 
   useEffect(() => {
     if (!menuOpen) return
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setMenuOpen(false)
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return
+      setMenuOpen(false)
+      toggleRef.current?.focus() // the menu is gone: keep the keyboard where it was
+    }
+    // a tap anywhere outside the header closes the menu (the page keeps the tap)
+    const onPointer = (e: PointerEvent) => {
+      if (!headerRef.current?.contains(e.target as Node)) setMenuOpen(false)
+    }
     window.addEventListener("keydown", onKey)
-    return () => window.removeEventListener("keydown", onKey)
+    document.addEventListener("pointerdown", onPointer)
+    return () => {
+      window.removeEventListener("keydown", onKey)
+      document.removeEventListener("pointerdown", onPointer)
+    }
   }, [menuOpen])
 
   return (
@@ -37,7 +51,7 @@ export const AppLayout = () => {
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:rounded-lg focus:bg-main focus:px-3 focus:py-2 focus:text-bg">
         Skip to content
       </a>
-      <header className="relative border-b border-card-border/60 px-4 pt-[env(safe-area-inset-top)] sm:px-6">
+      <header ref={headerRef} className="relative border-b border-card-border/60 px-4 pt-[env(safe-area-inset-top)] sm:px-6">
         <div className="flex h-14 items-center gap-4">
           <Wordmark />
           <nav aria-label="Main" className="hidden md:block">
@@ -55,6 +69,7 @@ export const AppLayout = () => {
               <span className="hidden sm:inline">Log out</span>
             </button>
             <button
+              ref={toggleRef}
               type="button"
               onClick={() => setMenuOpen((o) => !o)}
               aria-expanded={menuOpen}
@@ -69,7 +84,7 @@ export const AppLayout = () => {
         {menuOpen && (
           <nav id="mobile-nav" aria-label="Main" className="border-t border-card-border/60 py-3 md:hidden">
             <p className="mb-2 truncate px-3 text-xs text-sub">Signed in as {username}</p>
-            <Navbar vertical />
+            <Navbar vertical onNavigate={() => setMenuOpen(false)} />
           </nav>
         )}
       </header>

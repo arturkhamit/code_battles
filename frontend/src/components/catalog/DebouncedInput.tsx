@@ -1,4 +1,4 @@
-import { useEffect, useState, type InputHTMLAttributes } from "react"
+import { useEffect, useRef, useState, type InputHTMLAttributes } from "react"
 
 type Props = Omit<InputHTMLAttributes<HTMLInputElement>, "value" | "onChange"> & {
   value: string
@@ -16,11 +16,17 @@ export const DebouncedInput = ({ value, onCommit, delay = 300, onKeyDown, ...res
     setDraft(value)
   }
 
+  // a new callback identity on every render must not restart the pause
+  const commit = useRef(onCommit)
+  useEffect(() => {
+    commit.current = onCommit
+  })
+
   useEffect(() => {
     if (draft === value) return
-    const t = setTimeout(() => onCommit(draft), delay)
+    const t = setTimeout(() => commit.current(draft), delay)
     return () => clearTimeout(t)
-  }, [draft, value, delay, onCommit])
+  }, [draft, value, delay])
 
   return (
     <input

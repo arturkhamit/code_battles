@@ -1,28 +1,34 @@
 import { useEffect, useState } from "react"
 import { Link } from "react-router-dom"
 import { fetchOpenBattles, rememberBattle } from "../lib/battles"
-import { btn } from "../lib/ui"
+import { buttonClass } from "../lib/ui"
 import type { ApiErrorState, OpenBattle } from "../types/battle"
-import { ErrorBanner } from "./ErrorBanner"
 import { FloatingCard } from "./layout/FloatingCard"
+import { Badge } from "./ui/Badge"
+import { Button } from "./ui/Button"
 import { DifficultyBadge } from "./ui/DifficultyBadge"
+import { EmptyState } from "./ui/EmptyState"
+import { ErrorState } from "./ui/ErrorState"
+import { Skeleton } from "./ui/Skeleton"
 import { Icon } from "./ui/Icon"
 
 const LOBBY_PAGE = 10
+const REFRESH_MS = 12_000
 
 export const OpenLobbies = () => {
   const [offset, setOffset] = useState(0)
-  const [reload, setReload] = useState(0)
-  const [page, setPage] = useState<{ key: string; count: number; results: OpenBattle[] } | null>(null)
+  const [tick, setTick] = useState(0)
+  const [fetching, setFetching] = useState(false)
+  const [page, setPage] = useState<{ offset: number; count: number; results: OpenBattle[] } | null>(null)
   const [error, setError] = useState<ApiErrorState | null>(null)
-  const key = `${offset}:${reload}`
 
   useEffect(() => {
     let cancelled = false
     fetchOpenBattles(LOBBY_PAGE, offset).then((result) => {
       if (cancelled) return
+      setFetching(false)
       if (result.ok) {
-        setPage({ key: `${offset}:${reload}`, ...result.data })
+        setPage({ offset, ...result.data })
         setError(null)
       } else {
         setError(result.error)
@@ -31,29 +37,56 @@ export const OpenLobbies = () => {
     return () => {
       cancelled = true
     }
-  }, [offset, reload])
+  }, [offset, tick])
 
-  const loading = page?.key !== key && !error
+  // lobbies fill and start while the page is open: poll, but not in a background tab
+  useEffect(() => {
+    const refresh = () => !document.hidden && setTick((n) => n + 1)
+    const timer = setInterval(refresh, REFRESH_MS)
+    document.addEventListener("visibilitychange", refresh)
+    return () => {
+      clearInterval(timer)
+      document.removeEventListener("visibilitychange", refresh)
+    }
+  }, [])
+
   const remember = (b: OpenBattle) => rememberBattle(b.id, { task: b.task.id, type: b.type })
 
   return (
     <FloatingCard
       title="Open lobbies"
       aside={
-        <button type="button" onClick={() => setReload((n) => n + 1)} className={`${btn.small} text-sub hover:text-text`} aria-label="Refresh open lobbies">
-          <Icon name="refresh" className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
+        <Button
+          size="sm"
+          variant="ghost"
+          icon="refresh"
+          loading={fetching}
+          onClick={() => {
+            setFetching(true)
+            setTick((n) => n + 1)
+          }}
+          aria-label="Refresh open lobbies"
+        >
           Refresh
-        </button>
+        </Button>
       }
     >
-      {error && <ErrorBanner error={error} onDismiss={() => setError(null)} />}
-      {!page && !error && <p className="text-sm text-sub">Loading lobbies…</p>}
+      {error && <ErrorState message={error.message} onRetry={() => setTick((n) => n + 1)} className="mb-3" />}
+      {!page && !error && (
+        <div className="flex flex-col gap-2" aria-busy="true" aria-label="Loading lobbies">
+          {[0, 1].map((i) => (
+            <Skeleton key={i} className="h-24 rounded-lg" />
+          ))}
+        </div>
+      )}
       {page?.results.length === 0 && (
-        <p className="text-sm text-sub">No open lobbies right now. Create a battle and share its link.</p>
+        <EmptyState icon="users" title="No open lobbies right now.">
+          Create a battle and share its link.
+        </EmptyState>
       )}
       <ul className="flex flex-col gap-2">
         {page?.results.map((b) => (
-          <li key={b.id} className="flex flex-col gap-1.5 rounded-lg bg-bg p-3" data-testid="lobby">
+          <li key={b.id} className="flex flex-col gap-1.5 rounded-lg bg-surface-2 p-3" data-testid="lobby">
             <div className="flex items-start justify-between gap-2">
               <span className="line-clamp-2 min-w-0 text-sm font-medium break-words text-text">
                 {b.task.name ?? `Task ${b.task.id}`}
@@ -72,14 +105,14 @@ export const OpenLobbies = () => {
                 {b.players_count}/{b.max_participants} players
               </span>
               <span className="flex gap-1.5">
-                <Link to={`/battle/${b.id}?role=spectator`} onClick={() => remember(b)} className={`${btn.small} text-sub hover:text-text`}>
+                <Link to={`/battle/${b.id}?role=spectator`} onClick={() => remember(b)} className={buttonClass("ghost", "sm")}>
                   <Icon name="eye" className="h-3.5 w-3.5" />
                   Watch
                 </Link>
                 {b.players_count >= b.max_participants ? (
-                  <span className={`${btn.small} cursor-default border border-input-border text-sub`}>Full</span>
+                  <Badge>Full</Badge>
                 ) : (
-                  <Link to={`/battle/${b.id}?role=player`} onClick={() => remember(b)} className={`${btn.small} bg-main text-bg hover:bg-main-hover`}>
+                  <Link to={`/battle/${b.id}?role=player`} onClick={() => remember(b)} className={buttonClass("primary", "sm")}>
                     <Icon name="play" className="h-3.5 w-3.5" />
                     Play
                   </Link>
@@ -91,15 +124,15 @@ export const OpenLobbies = () => {
       </ul>
       {page && page.count > LOBBY_PAGE && (
         <nav className="mt-3 flex items-center justify-between text-xs text-sub" aria-label="Lobby pages">
-          <button type="button" disabled={offset === 0} onClick={() => setOffset((o) => Math.max(0, o - LOBBY_PAGE))} className={`${btn.small} hover:text-text`}>
+          <Button size="sm" variant="ghost" disabled={offset === 0} onClick={() => setOffset((o) => Math.max(0, o - LOBBY_PAGE))}>
             Previous
-          </button>
+          </Button>
           <span className="num">
             {offset + 1}–{Math.min(offset + LOBBY_PAGE, page.count)} of {page.count}
           </span>
-          <button type="button" disabled={offset + LOBBY_PAGE >= page.count} onClick={() => setOffset((o) => o + LOBBY_PAGE)} className={`${btn.small} hover:text-text`}>
+          <Button size="sm" variant="ghost" disabled={offset + LOBBY_PAGE >= page.count} onClick={() => setOffset((o) => o + LOBBY_PAGE)}>
             Next
-          </button>
+          </Button>
         </nav>
       )}
     </FloatingCard>
