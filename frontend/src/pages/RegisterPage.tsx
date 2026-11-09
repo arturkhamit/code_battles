@@ -2,11 +2,12 @@ import { useState, type FormEvent } from "react"
 import { Link, Navigate, useLocation } from "react-router-dom"
 import { AuthShell, PasswordInput } from "../components/AuthShell"
 import { ErrorBanner } from "../components/ErrorBanner"
+import { Button } from "../components/ui/Button"
 import { Field } from "../components/ui/Field"
 import { Icon } from "../components/ui/Icon"
 import { useAuthContext } from "../hooks/auth-context"
 import { usePageTitle } from "../hooks/use-page-title"
-import { btn, describedBy, inputClass } from "../lib/ui"
+import { describedBy, inputClass } from "../lib/ui"
 
 // the server's rules (backend/apps/accounts/serializers/register.py + Django's validators)
 const rules = (password: string) => [
@@ -131,9 +132,9 @@ export const RegisterPage = () => {
             {...describedBy("password2", false, password2Errors)}
           />
         </Field>
-        <button type="submit" disabled={isLoading || mismatch} className={`${btn.primary} mt-2 w-full`}>
+        <Button type="submit" variant="primary" disabled={isLoading || mismatch} loading={busy} className="mt-2 w-full">
           {busy ? "Signing up…" : "Sign up"}
-        </button>
+        </Button>
       </form>
     </AuthShell>
   )

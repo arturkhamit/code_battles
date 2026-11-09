@@ -3,13 +3,13 @@ import { inputClass } from "../lib/ui"
 import { Icon } from "./ui/Icon"
 
 export const AuthShell = ({ title, subtitle, children, footer }: { title: string; subtitle: string; children: ReactNode; footer: ReactNode }) => (
-  <div className="flex min-h-dvh flex-col items-center justify-center gap-6 bg-bg px-4 py-8">
+  <div className="flex min-h-dvh flex-col items-center justify-center gap-6 bg-bg px-4 py-8 pb-[max(2rem,env(safe-area-inset-bottom))]">
     <div className="flex items-center gap-2">
       <Icon name="logo" className="h-7 w-7 text-main" />
       <span className="font-mono text-2xl font-bold text-text">codebattles</span>
     </div>
-    <main className="w-full max-w-sm rounded-2xl border border-card-border bg-sub-alt p-6 sm:p-8">
-      <h1 className="text-xl font-semibold text-text">{title}</h1>
+    <main className="w-full max-w-sm rounded-xl border border-card-border bg-sub-alt p-5 sm:p-8">
+      <h1 className="text-2xl leading-8 font-semibold text-text">{title}</h1>
       <p className="mt-1 text-sm text-sub">{subtitle}</p>
       {children}
     </main>
@@ -25,7 +25,7 @@ export const PasswordInput = (props: InputHTMLAttributes<HTMLInputElement>) => {
       <button
         type="button"
         onClick={() => setShow((s) => !s)}
-        className="absolute top-1/2 right-1 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-md text-sub transition hover:text-text"
+        className="absolute top-1/2 right-1 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-md text-sub transition-colors hover:text-text pointer-coarse:h-11 pointer-coarse:w-11"
         aria-label={show ? "Hide password" : "Show password"}
         aria-pressed={show}
       >

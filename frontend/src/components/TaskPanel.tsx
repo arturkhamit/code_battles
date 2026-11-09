@@ -4,7 +4,9 @@ import { formatMemory, formatTimeLimit, memoryMb, timeLimitMs } from "../lib/tas
 import type { BattlePhase } from "../types/battle"
 import type { TaskInfo, TaskListItem } from "../types/task"
 import { DifficultyBadge } from "./ui/DifficultyBadge"
+import { ErrorState } from "./ui/ErrorState"
 import { Icon } from "./ui/Icon"
+import { Skeleton } from "./ui/Skeleton"
 
 type TaskPanelProps = {
   task: TaskInfo | null
@@ -42,12 +44,12 @@ const Statement = ({ text }: { text: string }) => {
   )
 }
 
-const Skeleton = () => (
+const TaskSkeleton = () => (
   <div className="flex flex-col gap-3" aria-busy="true" aria-label="Loading the task">
-    <div className="h-6 w-2/3 animate-pulse rounded bg-input-bg" />
-    <div className="h-4 w-1/3 animate-pulse rounded bg-input-bg" />
-    {[0, 1, 2, 3, 4].map((i) => (
-      <div key={i} className="h-4 animate-pulse rounded bg-input-bg" style={{ width: `${90 - i * 9}%` }} />
+    <Skeleton className="h-6 w-2/3" />
+    <Skeleton className="h-4 w-1/3" />
+    {["w-full", "w-11/12", "w-10/12", "w-9/12", "w-8/12"].map((w) => (
+      <Skeleton key={w} className={`h-4 ${w}`} />
     ))}
   </div>
 )
@@ -57,15 +59,13 @@ export const TaskPanel = ({ task, item, phase, error, actions }: TaskPanelProps)
     return (
       <div className="flex min-h-0 flex-1 flex-col" aria-label="Task panel">
         {error ? (
-          <p className="text-sm text-error" role="alert">
-            {error}
-          </p>
+          <ErrorState message={error} />
         ) : phase === "closed" ? (
           <p className="text-sm text-sub">Not connected to the battle.</p>
         ) : phase === "connecting" ? (
           <p className="text-sm text-sub">Connecting to the battle…</p>
         ) : (
-          <Skeleton />
+          <TaskSkeleton />
         )}
       </div>
     )

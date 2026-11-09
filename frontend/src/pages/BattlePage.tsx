@@ -5,12 +5,15 @@ import { ErrorBanner } from "../components/ErrorBanner"
 import { FloatingCard } from "../components/layout/FloatingCard"
 import { LogPanel } from "../components/LogPanel"
 import { TaskPanel } from "../components/TaskPanel"
-import { Icon } from "../components/ui/Icon"
+import { Badge, type BadgeTone } from "../components/ui/Badge"
+import { Button } from "../components/ui/Button"
+import { Card, type CardVariant } from "../components/ui/Card"
+import { Icon, type IconName } from "../components/ui/Icon"
 import { useAuthContext } from "../hooks/auth-context"
 import { useBattle } from "../hooks/use-battle"
 import { usePageTitle } from "../hooks/use-page-title"
 import { battleLink, getKnownBattle, rememberBattle } from "../lib/battles"
-import { btn } from "../lib/ui"
+import { buttonClass } from "../lib/ui"
 import type { BattleResult, BattleState } from "../types/battle"
 
 const InviteLink = ({ link }: { link: string }) => {
@@ -42,10 +45,9 @@ const InviteLink = ({ link }: { link: string }) => {
           className="min-h-10 min-w-0 flex-1 rounded-l-lg border border-input-border bg-input-bg px-3 font-mono text-xs text-text focus:border-accent focus:outline-none"
           aria-label="Invite link"
         />
-        <button type="button" onClick={handleCopy} className={`${btn.secondary} rounded-l-none border-l-0`} aria-label="Copy invite link">
-          <Icon name="copy" />
+        <Button icon="copy" onClick={handleCopy} className="rounded-l-none border-l-0" aria-label="Copy invite link">
           Copy
-        </button>
+        </Button>
       </div>
       <span className="min-h-4 text-xs text-main" aria-live="polite">{hint}</span>
     </div>
@@ -64,8 +66,8 @@ const LobbyCard = ({ state, battleId, inviteCode, onStart }: { state: BattleStat
   const max = state.facts?.maxParticipants
   const canStart = state.isCreator && !state.isSpectator && players >= 2
   return (
-    <div className="flex flex-col gap-4 rounded-lg border border-input-border bg-bg/60 p-4">
-      <p className="text-sm text-yellow">
+    <div className="flex flex-col gap-4 rounded-lg bg-surface-2 p-4">
+      <p className="text-sm text-warn">
         Lobby · {players}/{max ?? "?"} players
         {state.isCreator
           ? players < 2
@@ -81,10 +83,9 @@ const LobbyCard = ({ state, battleId, inviteCode, onStart }: { state: BattleStat
       </dl>
       <InviteLink link={battleLink(battleId, inviteCode)} />
       {canStart && (
-        <button type="button" onClick={onStart} className={btn.primary} aria-label="Start battle">
-          <Icon name="play" />
+        <Button variant="primary" icon="play" onClick={onStart} aria-label="Start battle">
           Start battle
-        </button>
+        </Button>
       )}
     </div>
   )
@@ -99,24 +100,30 @@ const ResultCard = ({ result, userId, isSpectator, taskId }: { result: BattleRes
     : won
       ? "Your solution passed every test first."
       : `${result.winnerName ?? "Your opponent"} passed every test first.`
+  const variant: CardVariant = won ? "result-win" : draw ? "result-draw" : isSpectator ? "default" : "result-loss"
+  const icon: IconName = won ? "trophy" : draw ? "shield" : "swords"
+  const tone = won ? "text-win" : draw ? "text-draw" : isSpectator ? "text-text" : "text-loss"
   return (
-    <div className={`flex flex-col gap-3 rounded-lg border p-4 ${won ? "border-main/60 bg-main/10" : draw ? "border-yellow/50 bg-yellow/5" : "border-input-border bg-bg/60"}`}>
+    <Card variant={variant} aria-label="Battle result" className="gap-3">
       <div>
-        <p className={`font-mono text-2xl font-bold ${won ? "text-main" : draw ? "text-yellow" : "text-text"}`}>{title}</p>
-        <p className="text-sm text-sub">{line}</p>
+        <p className={`flex items-center gap-2 font-mono text-2xl font-bold ${tone}`}>
+          <Icon name={icon} className="h-6 w-6" />
+          {title}
+        </p>
+        <p className="mt-1 text-sm text-sub">{line}</p>
       </div>
       <div className="flex flex-wrap gap-2">
-        <Link to={taskId ? `/unranked?task=${taskId}` : "/unranked"} className={btn.primary}>
+        <Link to={taskId ? `/unranked?task=${taskId}` : "/unranked"} className={buttonClass("primary")}>
           New battle
         </Link>
-        <Link to="/unranked" className={btn.secondary}>
+        <Link to="/unranked" className={buttonClass("secondary")}>
           Back to lobbies
         </Link>
-        <Link to={taskId ? `/training?task=${taskId}` : "/training"} className={btn.ghost}>
+        <Link to={taskId ? `/training?task=${taskId}` : "/training"} className={buttonClass("ghost")}>
           Practice this task
         </Link>
       </div>
-    </div>
+    </Card>
   )
 }
 
@@ -136,6 +143,13 @@ const BattleView = ({ battleId, role, invite, userId }: BattleViewProps) => {
   const type = state.facts?.type ?? known.type
   const watchLink = `/battle/${battleId}?role=spectator${inviteCode ? `&invite=${encodeURIComponent(inviteCode)}` : ""}`
   const phaseLabel = { connecting: "Connecting…", lobby: "Lobby", active: "Live", finished: "Finished", closed: "Disconnected" }[state.phase]
+  const phaseTone: Record<typeof state.phase, { tone: BadgeTone; icon?: IconName }> = {
+    connecting: { tone: "neutral" },
+    lobby: { tone: "warn", icon: "users" },
+    active: { tone: "accent", icon: "lightning" },
+    finished: { tone: "win", icon: "check" },
+    closed: { tone: "neutral" },
+  }
 
   return (
     <div className="flex flex-1 flex-col gap-4">
@@ -144,9 +158,7 @@ const BattleView = ({ battleId, role, invite, userId }: BattleViewProps) => {
           Battle <span className="num">#{battleId}</span>
           {type && <span className="ml-2 text-sm font-normal text-sub">{type === "1v1" ? "1v1" : "Group"}</span>}
         </h1>
-        <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${state.phase === "active" ? "bg-error/15 text-error" : state.phase === "lobby" ? "bg-yellow/10 text-yellow" : state.phase === "finished" ? "bg-main/10 text-main" : "bg-input-bg text-sub"}`}>
-          {phaseLabel}
-        </span>
+        <Badge {...phaseTone[state.phase]}>{phaseLabel}</Badge>
         {state.phase === "active" && (
           <span className="num inline-flex items-center gap-1.5 font-mono text-lg font-bold text-text" aria-label="Time left" role="timer">
             {timer.label}
@@ -164,7 +176,7 @@ const BattleView = ({ battleId, role, invite, userId }: BattleViewProps) => {
             You are watching
           </span>
         )}
-        <Link to="/unranked" className={`${btn.small} ml-auto border border-error/40 text-error hover:bg-error/10`} aria-label="Leave the battle">
+        <Link to="/unranked" className={`${buttonClass("danger", "sm")} ml-auto`} aria-label="Leave the battle">
           Leave
         </Link>
       </header>
@@ -228,7 +240,7 @@ export const BattlePage = () => {
       <FloatingCard className="flex-1 items-start gap-3">
         <h1 className="text-lg font-semibold text-text">This battle link is broken</h1>
         <p className="text-sm text-sub">A battle link looks like /battle/42. Ask for the link again or pick an open lobby.</p>
-        <Link to="/unranked" className={btn.primary}>Back to lobbies</Link>
+        <Link to="/unranked" className={buttonClass("primary")}>Back to lobbies</Link>
       </FloatingCard>
     )
   }

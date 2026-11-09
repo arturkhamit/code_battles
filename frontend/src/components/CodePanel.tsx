@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react"
-import { btn } from "../lib/ui"
+import { useCallback, useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react"
 import type { BattlePhase, Language, SubmitStatus } from "../types/battle"
-import { Icon } from "./ui/Icon"
+import { Button } from "./ui/Button"
+import { Segmented } from "./ui/Segmented"
 
 type CodePanelProps = {
   phase: BattlePhase
@@ -85,6 +85,7 @@ export const CodePanel = ({
   const [code, setCode] = useState(() => (draftKey ? read(draftKey) ?? "" : ""))
   const [language, setLanguage] = useState<Language>(() => (read(LANG_KEY) === "cpp" ? "cpp" : "python"))
   const tabMovesFocus = useRef(false)
+  const uid = useId()
 
   useEffect(() => {
     if (!draftKey) return
@@ -138,21 +139,26 @@ export const CodePanel = ({
   return (
     <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col gap-3" aria-label="Code editor panel">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <label className="flex items-center gap-2 text-sm text-sub">
-          Language
-          <select
+        <div className="flex items-center gap-2">
+          <span id={`${uid}-language`} className="text-sm text-sub">
+            Language
+          </span>
+          <Segmented
+            name={`${uid}-language`}
+            labelledBy={`${uid}-language`}
+            size="sm"
+            className="w-52"
             value={language}
-            onChange={(e) => {
-              const next = e.target.value as Language
+            onChange={(next) => {
               setLanguage(next)
               write(LANG_KEY, next)
             }}
-            className="min-h-9 rounded-lg border border-input-border bg-input-bg px-2 text-sm text-text hover:border-sub focus:border-accent focus:outline-none"
-          >
-            <option value="python">Python 3</option>
-            <option value="cpp">C++17</option>
-          </select>
-        </label>
+            options={[
+              { value: "python", label: "Python 3" },
+              { value: "cpp", label: "C++17" },
+            ]}
+          />
+        </div>
         <span className="hidden text-xs text-sub pointer-fine:inline">
           Tab indents · Esc, Tab leaves · Ctrl+Enter submits
         </span>
@@ -181,10 +187,9 @@ export const CodePanel = ({
       />
 
       <div className="flex flex-col gap-1">
-        <button type="submit" disabled={!canSubmit} className={btn.primary} aria-label="Submit code">
-          <Icon name="play" />
+        <Button type="submit" variant="primary" icon="play" disabled={!canSubmit} loading={running} aria-label="Submit code">
           {running ? "Running…" : "Submit"}
-        </button>
+        </Button>
         {canEdit && disabledReason && <p className="text-center text-xs text-sub">{disabledReason}</p>}
       </div>
     </form>

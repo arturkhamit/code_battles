@@ -2,10 +2,11 @@ import { useState, type FormEvent } from "react"
 import { Link, Navigate, useLocation } from "react-router-dom"
 import { AuthShell, PasswordInput } from "../components/AuthShell"
 import { ErrorBanner } from "../components/ErrorBanner"
+import { Button } from "../components/ui/Button"
 import { Field } from "../components/ui/Field"
 import { useAuthContext } from "../hooks/auth-context"
 import { usePageTitle } from "../hooks/use-page-title"
-import { btn, describedBy, inputClass } from "../lib/ui"
+import { describedBy, inputClass } from "../lib/ui"
 
 export const LoginPage = () => {
   usePageTitle("Sign in")
@@ -74,9 +75,9 @@ export const LoginPage = () => {
             {...describedBy("password", false, fields.password)}
           />
         </Field>
-        <button type="submit" disabled={isLoading} className={`${btn.primary} mt-2 w-full`} aria-label="Sign in">
+        <Button type="submit" variant="primary" disabled={isLoading} loading={busy} className="mt-2 w-full" aria-label="Sign in">
           {busy ? "Signing in…" : "Sign in"}
-        </button>
+        </Button>
       </form>
     </AuthShell>
   )

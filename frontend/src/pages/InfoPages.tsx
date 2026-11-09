@@ -4,43 +4,48 @@ import { Wordmark } from "../components/layout/AppLayout"
 import { FloatingCard } from "../components/layout/FloatingCard"
 import { useAuthContext } from "../hooks/auth-context"
 import { usePageTitle } from "../hooks/use-page-title"
-import { btn } from "../lib/ui"
+import { buttonClass } from "../lib/ui"
+import { Badge } from "../components/ui/Badge"
+import { Icon, type IconName } from "../components/ui/Icon"
 
 const Prose = ({ title, children }: { title: string; children: ReactNode }) => {
   usePageTitle(title)
   return (
     <FloatingCard className="mx-auto w-full max-w-2xl">
-      <h1 className="mb-4 text-2xl font-semibold text-text">{title}</h1>
+      <h1 className="mb-4 text-2xl leading-8 font-semibold text-text">{title}</h1>
       <div className="flex flex-col gap-3 text-sm leading-relaxed text-text/90 [&_h2]:mt-3 [&_h2]:font-semibold [&_h2]:text-text">{children}</div>
     </FloatingCard>
   )
 }
 
-const ComingSoon = ({ title, text }: { title: string; text: string }) => {
+const ComingSoon = ({ title, text, icon }: { title: string; text: string; icon: IconName }) => {
   usePageTitle(title)
   return (
     <FloatingCard className="mx-auto w-full max-w-xl items-start gap-3">
-      <span className="rounded bg-input-bg px-2 py-0.5 text-xs font-medium text-sub">Coming soon</span>
-      <h1 className="text-2xl font-semibold text-text">{title}</h1>
+      <span className="flex h-11 w-11 items-center justify-center rounded-lg bg-surface-2 text-accent">
+        <Icon name={icon} className="h-6 w-6" />
+      </span>
+      <Badge>Coming soon</Badge>
+      <h1 className="text-2xl leading-8 font-semibold text-text">{title}</h1>
       <p className="text-sm leading-relaxed text-sub">{text}</p>
       <div className="mt-2 flex flex-wrap gap-2">
-        <Link to="/unranked" className={btn.primary}>Play an unranked battle</Link>
-        <Link to="/training" className={btn.secondary}>Train on problems</Link>
+        <Link to="/unranked" className={buttonClass("primary")}>Play an unranked battle</Link>
+        <Link to="/training" className={buttonClass("secondary")}>Train on problems</Link>
       </div>
     </FloatingCard>
   )
 }
 
 export const RankedPage = () => (
-  <ComingSoon title="Ranked battles" text="Ranked matchmaking with an ELO rating is not open yet. Until then, unranked battles use the same tasks and rules, without changing anyone's rating." />
+  <ComingSoon icon="swords" title="Ranked battles" text="Ranked matchmaking with an ELO rating is not open yet. Until then, unranked battles use the same tasks and rules, without changing anyone's rating." />
 )
 
 export const LeaderboardPage = () => (
-  <ComingSoon title="Leaderboard" text="The leaderboard opens together with ranked battles, once ratings exist to rank." />
+  <ComingSoon icon="trophy" title="Leaderboard" text="The leaderboard opens together with ranked battles, once ratings exist to rank." />
 )
 
 export const SuggestionsPage = () => (
-  <ComingSoon title="Task suggestions" text="Proposing your own problems is planned. For now the catalog holds the code_contests problem set." />
+  <ComingSoon icon="book" title="Task suggestions" text="Proposing your own problems is planned. For now the catalog holds the code_contests problem set." />
 )
 
 export const AboutPage = () => (
@@ -78,14 +83,14 @@ export const NotFoundPage = () => {
       <Wordmark />
       <div className="flex max-w-md flex-col items-center gap-2">
         <p className="num font-mono text-5xl font-bold text-sub">404</p>
-        <h1 className="text-xl font-semibold text-text">This page does not exist</h1>
+        <h1 className="text-2xl leading-8 font-semibold text-text">This page does not exist</h1>
         <p className="text-sm text-sub">The link may be mistyped, or the page has moved. Battle links look like /battle/42.</p>
       </div>
       <div className="flex flex-wrap justify-center gap-2">
-        <Link to={signedIn ? "/training" : "/login"} className={btn.primary}>
+        <Link to={signedIn ? "/training" : "/login"} className={buttonClass("primary")}>
           {signedIn ? "Go to training" : "Sign in"}
         </Link>
-        {signedIn && <Link to="/unranked" className={btn.secondary}>Open lobbies</Link>}
+        {signedIn && <Link to="/unranked" className={buttonClass("secondary")}>Open lobbies</Link>}
       </div>
     </div>
   )

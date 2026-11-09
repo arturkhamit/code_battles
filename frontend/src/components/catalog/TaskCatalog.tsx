@@ -2,8 +2,10 @@ import { useEffect, useRef } from "react"
 import { useCatalogParams } from "../../hooks/use-catalog-params"
 import { useFacets, useTaskCatalog } from "../../hooks/use-task-catalog"
 import { activeFilterCount } from "../../lib/tasks"
-import { btn } from "../../lib/ui"
 import type { TaskListItem } from "../../types/task"
+import { Button } from "../ui/Button"
+import { EmptyState } from "../ui/EmptyState"
+import { ErrorState } from "../ui/ErrorState"
 import { CatalogFilters, SortSelect } from "./CatalogFilters"
 import { TaskCard, TaskCardSkeleton } from "./TaskCard"
 
@@ -58,20 +60,26 @@ export const TaskCatalog = ({ selectedId, onSelect, onFirstPage }: Props) => {
         {!current && [0, 1, 2, 3, 4, 5].map((i) => <li key={i}><TaskCardSkeleton /></li>)}
 
         {current?.error && (
-          <li className="flex flex-col items-start gap-3 rounded-lg border border-error/40 bg-error/10 p-4 text-sm text-error" role="alert">
-            <span>Problems could not load: {current.error.message}</span>
-            <span className="flex gap-2">
-              <button type="button" onClick={retry} className={btn.small + " bg-error/20 text-text"}>Try again</button>
-              {filtered && <button type="button" onClick={resetFilters} className={btn.small + " text-text"}>Reset filters</button>}
-            </span>
+          <li>
+            <ErrorState message={`Problems could not load: ${current.error.message}`} onRetry={retry}>
+              {filtered && (
+                <Button size="sm" variant="ghost" onClick={resetFilters}>
+                  Reset filters
+                </Button>
+              )}
+            </ErrorState>
           </li>
         )}
 
         {current && !current.error && current.items.length === 0 && (
-          <li className="flex flex-col items-start gap-2 rounded-lg border border-dashed border-input-border p-4 text-sm">
-            <span className="font-medium text-text">No problem matches these filters.</span>
-            <span className="text-sub">Try fewer tags, another difficulty or a wider rating range.</span>
-            {filtered && <button type="button" onClick={resetFilters} className={btn.secondary}>Reset filters</button>}
+          <li>
+            <EmptyState
+              icon="search"
+              title="No problem matches these filters."
+              action={filtered && <Button onClick={resetFilters}>Reset filters</Button>}
+            >
+              Try fewer tags, another difficulty or a wider rating range.
+            </EmptyState>
           </li>
         )}
 
@@ -86,9 +94,9 @@ export const TaskCatalog = ({ selectedId, onSelect, onFirstPage }: Props) => {
             {current.loadingMore && <TaskCardSkeleton />}
             {current.moreError && <span className="text-xs text-error">{current.moreError.message}</span>}
             {!current.loadingMore && (
-              <button type="button" onClick={loadMore} className={btn.small + " border border-input-border text-sub hover:text-text"}>
+              <Button size="sm" onClick={loadMore} className="text-sub hover:text-text">
                 Load more
-              </button>
+              </Button>
             )}
           </li>
         )}

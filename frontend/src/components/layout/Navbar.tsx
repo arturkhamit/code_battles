@@ -5,7 +5,7 @@ const tabs: { to: string; label: string; icon: IconName; soon?: boolean }[] = [
   { to: "/training", label: "Training", icon: "book" },
   { to: "/unranked", label: "Unranked", icon: "lightning" },
   { to: "/ranked", label: "Ranked", icon: "swords", soon: true },
-  { to: "/leaderboard", label: "Leaderboard", icon: "chart", soon: true },
+  { to: "/leaderboard", label: "Leaderboard", icon: "trophy", soon: true },
 ]
 
 export const Navbar = ({ vertical = false, onNavigate }: { vertical?: boolean; onNavigate?: () => void }) => (
@@ -16,14 +16,14 @@ export const Navbar = ({ vertical = false, onNavigate }: { vertical?: boolean; o
           to={tab.to}
           onClick={onNavigate}
           className={({ isActive }) =>
-            `flex min-h-10 items-center gap-2 rounded-lg px-3 text-sm font-medium transition ${
-              isActive ? "bg-sub-alt text-text" : "text-sub hover:text-text"
+            `flex min-h-10 items-center gap-2 rounded-lg px-3 text-sm font-medium transition-colors ${
+              isActive ? "bg-sub-alt text-text" : "text-sub hover:bg-sub-alt/60 hover:text-text"
             }`
           }
         >
           <Icon name={tab.icon} />
           {tab.label}
-          {tab.soon && <span className="rounded bg-input-bg px-1.5 py-px text-[11px] font-medium text-sub">Soon</span>}
+          {tab.soon && <span className="rounded-full bg-input-bg px-1.5 py-px text-[11px] font-medium text-sub">Soon</span>}
         </NavLink>
       </li>
     ))}

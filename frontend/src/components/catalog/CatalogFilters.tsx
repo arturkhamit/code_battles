@@ -3,6 +3,7 @@ import { activeFilterCount, csv, DIFFICULTIES, ORDERINGS, type FilterKey } from 
 import { chipClass, difficultyDot, inputClass } from "../../lib/ui"
 import type { TaskFacets } from "../../types/task"
 import { Icon } from "../ui/Icon"
+import { Select } from "../ui/Select"
 import { DebouncedInput } from "./DebouncedInput"
 
 export type FilterUpdate = Partial<Record<FilterKey, string | null>>
@@ -165,16 +166,6 @@ export const CatalogFilters = ({ params, update, facets }: Props) => {
 export const SortSelect = ({ value, onChange }: { value: string; onChange: (v: string) => void }) => (
   <label className="flex items-center gap-1.5 text-xs text-sub">
     Sort
-    <select
-      value={value}
-      onChange={(e) => onChange(e.target.value)}
-      className="min-h-8 rounded-md border border-input-border bg-input-bg px-1.5 text-xs text-text hover:border-sub focus:border-accent focus:outline-none pointer-coarse:min-h-10"
-    >
-      {ORDERINGS.map((o) => (
-        <option key={o.value} value={o.value}>
-          {o.label}
-        </option>
-      ))}
-    </select>
+    <Select size="sm" value={value} onChange={onChange} options={ORDERINGS} />
   </label>
 )

@@ -3,7 +3,9 @@ import { Link, useNavigate, useParams } from "react-router-dom"
 import { FloatingCard } from "../components/layout/FloatingCard"
 import { usePageTitle } from "../hooks/use-page-title"
 import { rememberBattle, resolveInvite } from "../lib/battles"
-import { btn } from "../lib/ui"
+import { buttonClass } from "../lib/ui"
+import { ErrorState } from "../components/ui/ErrorState"
+import { Skeleton } from "../components/ui/Skeleton"
 
 /** /join/:code -> /battle/:id?invite=code */
 export const JoinPage = () => {
@@ -31,14 +33,14 @@ export const JoinPage = () => {
 
   return (
     <FloatingCard className="mx-auto w-full max-w-xl items-start gap-3">
-      <h1 className="text-lg font-semibold text-text">{error ? "Can't open this invite" : "Opening the invite…"}</h1>
+      <h1 className="text-2xl leading-8 font-semibold text-text">{error ? "Can't open this invite" : "Opening the invite…"}</h1>
       {error ? (
         <>
-          <p className="text-sm text-error" role="alert">{error}</p>
-          <Link to="/unranked" className={btn.primary}>Back to lobbies</Link>
+          <ErrorState message={error} className="w-full" />
+          <Link to="/unranked" className={buttonClass("primary")}>Back to lobbies</Link>
         </>
       ) : (
-        <div className="h-2 w-40 animate-pulse rounded bg-input-bg" aria-hidden="true" />
+        <Skeleton className="h-2 w-40" />
       )}
     </FloatingCard>
   )
