@@ -5,6 +5,7 @@ import { useMyRating } from "../../hooks/my-rating-context"
 import { Avatar, Rating } from "../rating/parts"
 import { btn, buttonClass } from "../../lib/ui"
 import { Icon } from "../ui/Icon"
+import { Welcome } from "../guide/Welcome"
 import { Footer } from "./Footer"
 import { Navbar } from "./Navbar"
 
@@ -118,6 +119,7 @@ export const AppLayout = () => {
       </main>
 
       <Footer />
+      <Welcome />
     </div>
   )
 }

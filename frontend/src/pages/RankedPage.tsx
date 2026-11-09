@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react"
 import { Link, useNavigate } from "react-router-dom"
+import { HowItWorks } from "../components/guide/HowItWorks"
 import { LoadError } from "../components/rating/LoadError"
 import { MatchList } from "../components/rating/MatchList"
 import { LeagueProgress, RatingFigure } from "../components/rating/RatingCard"
@@ -12,6 +13,7 @@ import { PageHeader } from "../components/ui/PageHeader"
 import { Segmented } from "../components/ui/Segmented"
 import { Skeleton } from "../components/ui/Skeleton"
 import { useAuthContext } from "../hooks/auth-context"
+import { useGuide } from "../hooks/use-guide"
 import { useMyRating } from "../hooks/my-rating-context"
 import { usePageTitle } from "../hooks/use-page-title"
 import { useMatchmakingQueue } from "../hooks/use-queue"
@@ -89,7 +91,7 @@ const RecentMatches = ({ username }: { username: string }) => {
     }
   }, [username, tick])
   return (
-    <Card title="Recent matches" aside={<Link to={`/players/${encodeURIComponent(username)}`} className="text-sm text-accent hover:underline">All matches</Link>}>
+    <Card data-tour="ranked-recent" title="Recent matches" aside={<Link to={`/players/${encodeURIComponent(username)}`} className="text-sm text-accent hover:underline">All matches</Link>}>
       {!state && (
         <div className="flex flex-col gap-2" aria-busy="true" aria-label="Loading matches">
           {[0, 1, 2].map((i) => <Skeleton key={i} className="h-14 rounded-lg" />)}
@@ -113,6 +115,7 @@ export const RankedPage = () => {
   const [mode, setMode] = useState<QueueMode>("duel")
   const queue = useMatchmakingQueue((id) => navigate(`/battle/${id}`))
   const { resume } = queue
+  const guide = useGuide("ranked", { ready: me !== null })
 
   const authed = auth.status === "authenticated"
   useEffect(() => {
@@ -129,7 +132,9 @@ export const RankedPage = () => {
 
   return (
     <div className="flex flex-1 flex-col gap-6">
-      <PageHeader title="Ranked">Play rated battles against players of your level. Your rating changes after every game.</PageHeader>
+      <PageHeader title="Ranked" actions={<HowItWorks guide={guide} />}>
+        Play rated battles against players of your level. Your rating changes after every game.
+      </PageHeader>
 
       {!authed ? (
         <Card variant="highlight" title="Sign in to play ranked">
@@ -143,7 +148,7 @@ export const RankedPage = () => {
       ) : (
         <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(20rem,26rem)_1fr]">
           <div className="flex flex-col gap-4">
-            <Card title="Your rating">
+            <Card data-tour="ranked-rating" title="Your rating">
               {!me && !meError && (
                 <div className="flex flex-col gap-3" aria-busy="true" aria-label="Loading your rating">
                   <Skeleton className="h-10 w-40" />
@@ -192,7 +197,7 @@ export const RankedPage = () => {
                   {matchmakingOff && (
                     <div className="flex items-center gap-2 text-sm text-sub"><Badge>Coming soon</Badge> Matchmaking is not available right now.</div>
                   )}
-                  <div className="flex flex-col gap-2">
+                  <div data-tour="ranked-mode" className="flex flex-col gap-2">
                     <p id="mode-label" className="text-sm font-medium text-text">Mode</p>
                     <Segmented name="mode" labelledBy="mode-label" value={mode} onChange={setMode} options={MODES} disabled={busy} />
                     <p className="text-xs text-sub">
@@ -200,7 +205,7 @@ export const RankedPage = () => {
                     </p>
                   </div>
                   <div>
-                    <Button variant="primary" icon="swords" loading={queue.phase === "joining"} onClick={() => queue.join(mode)}>
+                    <Button data-tour="ranked-find" variant="primary" icon="swords" loading={queue.phase === "joining"} onClick={() => queue.join(mode)}>
                       {queue.phase === "timeout" ? "Search again" : "Find match"}
                     </Button>
                   </div>
@@ -211,6 +216,7 @@ export const RankedPage = () => {
           <RecentMatches username={auth.user.username} />
         </div>
       )}
+      {guide.tour}
     </div>
   )
 }

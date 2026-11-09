@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react"
 import { Link, useSearchParams } from "react-router-dom"
+import { HowItWorks } from "../components/guide/HowItWorks"
 import { DebouncedInput } from "../components/catalog/DebouncedInput"
 import { LoadError } from "../components/rating/LoadError"
 import { Avatar, LeagueBadge, PlayerLink, Rating } from "../components/rating/parts"
@@ -10,6 +11,7 @@ import { PageHeader } from "../components/ui/PageHeader"
 import { Select } from "../components/ui/Select"
 import { Skeleton } from "../components/ui/Skeleton"
 import { useAuthContext } from "../hooks/auth-context"
+import { useGuide } from "../hooks/use-guide"
 import { usePageTitle } from "../hooks/use-page-title"
 import type { ApiError } from "../lib/api"
 import { fetchLeaderboard } from "../lib/ratings"
@@ -36,7 +38,7 @@ const Th = ({ children, right }: { children: string; right?: boolean }) => (
 )
 
 const Table = ({ rows, me }: { rows: LeaderboardRow[]; me: string }) => (
-  <div className="hidden overflow-hidden rounded-lg border border-card-border md:block">
+  <div data-tour="leaderboard-list" className="hidden overflow-hidden rounded-lg border border-card-border md:block">
     <table className="w-full text-left text-sm">
       <caption className="sr-only">Players ranked by rating</caption>
       <thead className="bg-surface-2 text-xs text-sub">
@@ -51,7 +53,7 @@ const Table = ({ rows, me }: { rows: LeaderboardRow[]; me: string }) => (
       </thead>
       <tbody>
         {rows.map((r) => (
-          <tr key={r.username} className={`border-t border-card-border ${r.username === me ? "bg-accent/10" : ""}`} aria-current={r.username === me ? "true" : undefined}>
+          <tr key={r.username} data-tour={r.username === me ? "leaderboard-me" : undefined} className={`border-t border-card-border ${r.username === me ? "bg-accent/10" : ""}`} aria-current={r.username === me ? "true" : undefined}>
             <td className="num w-16 px-3 py-2.5 text-sub">#{r.rank}</td>
             <th scope="row" className="px-3 py-2.5 font-normal">
               <span className="flex items-center gap-2">
@@ -73,9 +75,9 @@ const Table = ({ rows, me }: { rows: LeaderboardRow[]; me: string }) => (
 
 /** Phones: a row is a card; the same data as the table, which is hidden there. */
 const Cards = ({ rows, me }: { rows: LeaderboardRow[]; me: string }) => (
-  <ol className="flex flex-col gap-2 md:hidden" aria-label="Players ranked by rating">
+  <ol data-tour="leaderboard-list" className="flex flex-col gap-2 md:hidden" aria-label="Players ranked by rating">
     {rows.map((r) => (
-      <li key={r.username} className={`flex items-center gap-3 rounded-lg px-3 py-2.5 ${r.username === me ? "bg-accent/10 ring-1 ring-accent/40" : "bg-surface-2"}`}>
+      <li key={r.username} data-tour={r.username === me ? "leaderboard-me" : undefined} className={`flex items-center gap-3 rounded-lg px-3 py-2.5 ${r.username === me ? "bg-accent/10 ring-1 ring-accent/40" : "bg-surface-2"}`}>
         <span className="num w-9 shrink-0 text-sm text-sub">#{r.rank}</span>
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
@@ -133,13 +135,16 @@ export const LeaderboardPage = () => {
   }
   const filtered = Boolean(q || league)
   const pages = board ? Math.max(1, Math.ceil(board.count / PAGE)) : 1
+  const guide = useGuide("leaderboard", { ready: !loading && board !== null })
   const meOnPage = board?.results.some((r) => r.username === me) ?? false
 
   return (
     <div className="flex flex-1 flex-col gap-6">
-      <PageHeader title="Leaderboard">The best players by rating. A player appears after 3 ranked games.</PageHeader>
+      <PageHeader title="Leaderboard" actions={<HowItWorks guide={guide} />}>
+        The best players by rating. A player appears after 3 ranked games.
+      </PageHeader>
       <Card>
-        <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-[1fr_12rem]">
+        <div data-tour="leaderboard-filters" className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-[1fr_12rem]">
           <div className="flex flex-col gap-1.5">
             <label htmlFor="lb-search" className="text-sm font-medium text-text">Player</label>
             <DebouncedInput id="lb-search" type="search" value={q} onCommit={(v) => update({ q: v.trim() })} placeholder="Search by username" autoComplete="off" className={inputClass} />
@@ -177,15 +182,16 @@ export const LeaderboardPage = () => {
       </Card>
 
       {authed && board && !loading && (board.me && !meOnPage ? (
-        <aside aria-label="Your place" className="sticky bottom-3 z-10 flex items-center gap-3 rounded-xl border border-accent/50 bg-sub-alt px-4 py-3 shadow-lg shadow-black/40 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+        <aside aria-label="Your place" data-tour="leaderboard-me" className="sticky bottom-3 z-10 flex items-center gap-3 rounded-xl border border-accent/50 bg-sub-alt px-4 py-3 shadow-lg shadow-black/40 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
           <span className="num text-sm text-sub">#{board.me.rank}</span>
           <Link to={`/players/${encodeURIComponent(me)}`} className="min-w-0 flex-1 truncate font-medium text-text hover:text-accent hover:underline">{me} <span className="text-xs font-normal text-sub">(you)</span></Link>
           <span className="num text-xs text-sub">{board.me.games} games</span>
           <Rating value={board.me.rating} className="font-mono text-lg font-bold text-text" />
         </aside>
       ) : !board.me && !filtered ? (
-        <p className="text-sm text-sub">You are not on the list yet: <Link to="/ranked" className="text-accent hover:underline">play 3 ranked games</Link>.</p>
+        <p data-tour="leaderboard-me" className="text-sm text-sub">You are not on the list yet: <Link to="/ranked" className="text-accent hover:underline">play 3 ranked games</Link>.</p>
       ) : null)}
+      {guide.tour}
     </div>
   )
 }

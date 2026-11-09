@@ -18,10 +18,12 @@ type CardProps = {
   /** right side of the title row */
   aside?: ReactNode
   "aria-label"?: string
+  /** a step of the tab's guide points at this card (components/guide/steps.ts) */
+  "data-tour"?: string
 }
 
-export const Card = ({ children, variant = "default", className = "", title, aside, "aria-label": ariaLabel }: CardProps) => (
-  <section className={`flex min-w-0 flex-col overflow-hidden rounded-xl border p-4 sm:p-5 ${variants[variant]} ${className}`} aria-label={ariaLabel ?? title}>
+export const Card = ({ children, variant = "default", className = "", title, aside, "aria-label": ariaLabel, "data-tour": tour }: CardProps) => (
+  <section className={`flex min-w-0 flex-col overflow-hidden rounded-xl border p-4 sm:p-5 ${variants[variant]} ${className}`} aria-label={ariaLabel ?? title} data-tour={tour}>
     {(title || aside) && (
       <div className="mb-3 flex items-center justify-between gap-3">
         {title && <h2 className="font-mono text-lg font-bold text-text">{title}</h2>}

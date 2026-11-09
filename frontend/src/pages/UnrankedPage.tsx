@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from "react-router-dom"
 import { DebouncedInput } from "../components/catalog/DebouncedInput"
 import { TaskPickerDialog } from "../components/catalog/TaskPickerDialog"
 import { TaskCardBody } from "../components/catalog/TaskCard"
+import { HowItWorks } from "../components/guide/HowItWorks"
 import { ErrorBanner } from "../components/ErrorBanner"
 import { OpenLobbies } from "../components/OpenLobbies"
 import { Button } from "../components/ui/Button"
@@ -16,6 +17,7 @@ import { Segmented } from "../components/ui/Segmented"
 import { Select } from "../components/ui/Select"
 import { Skeleton } from "../components/ui/Skeleton"
 import { Stepper } from "../components/ui/Stepper"
+import { useGuide } from "../hooks/use-guide"
 import { useCatalogParams } from "../hooks/use-catalog-params"
 import { usePageTitle } from "../hooks/use-page-title"
 import { createBattle, rememberBattle } from "../lib/battles"
@@ -124,6 +126,7 @@ export const UnrankedPage = () => {
   const [joinInput, setJoinInput] = useState("")
   const filtered = activeFilterCount(params) > 0
   const chosen = useChosenItem(taskId)
+  const guide = useGuide("unranked", { ready: true })
 
   const openPicker = (at: "list" | "statement") => {
     setStartAt(at)
@@ -186,12 +189,15 @@ export const UnrankedPage = () => {
 
   return (
     <div className="flex flex-1 flex-col gap-6">
-      <PageHeader title="Unranked battles">Pick a task, set the rules and share the link. Your rating does not change.</PageHeader>
+      <PageHeader title="Unranked battles" actions={<HowItWorks guide={guide} />}>
+        Pick a task, set the rules and share the link. Your rating does not change.
+      </PageHeader>
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[1fr_minmax(20rem,24rem)]">
         <Card title="Create a battle">
           <form onSubmit={handleCreate} className="flex flex-col gap-6" noValidate>
             <FormSection
               title="Task"
+              tour="unranked-task"
               aside={
                 <div className="flex gap-2">
                   <Button icon="book" onClick={() => openPicker("list")}>
@@ -240,6 +246,8 @@ export const UnrankedPage = () => {
               )}
             </FormSection>
 
+            {/* one target for the three rule sections; the border-t is the divider the first one drops */}
+            <div data-tour="unranked-rules" className="flex flex-col gap-6 border-t border-card-border pt-6">
             <FormSection
               title="Battle type"
               render={(headingId) => (
@@ -330,19 +338,20 @@ export const UnrankedPage = () => {
                 />
               </label>
             </FormSection>
+            </div>
 
             {error && (otherErrors || !Object.keys(fieldErrors).length) && <ErrorBanner error={error} onDismiss={() => setError(null)} />}
 
             <div className="flex flex-col gap-3 border-t border-card-border pt-6 sm:flex-row sm:items-center sm:justify-between">
               <p className="text-xs text-sub">You start the battle when everyone is in.</p>
-              <Button type="submit" variant="primary" icon="play" loading={creating} aria-label="Create battle" className="w-full sm:w-auto">
+              <Button data-tour="unranked-create" type="submit" variant="primary" icon="play" loading={creating} aria-label="Create battle" className="w-full sm:w-auto">
                 {creating ? "Creating…" : "Create battle"}
               </Button>
             </div>
           </form>
         </Card>
 
-        <div className="flex flex-col gap-4">
+        <div data-tour="unranked-join" className="flex flex-col gap-4">
           <Card title="Join a battle">
             <form onSubmit={handleJoin} className="flex gap-2">
               <input
@@ -364,6 +373,7 @@ export const UnrankedPage = () => {
         </div>
       </div>
 
+      {guide.tour}
       <TaskPickerDialog
         open={picking}
         initialId={taskId}

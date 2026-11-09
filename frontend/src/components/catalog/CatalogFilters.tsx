@@ -42,7 +42,7 @@ export const CatalogFilters = ({ params, update, facets }: Props) => {
   const shownTags = tagOptions.slice(0, Math.max(TAGS_SHOWN, tags.length))
 
   return (
-    <div className="flex flex-col gap-2.5">
+    <div data-tour="training-filters" className="flex flex-col gap-2.5">
       <div className="flex gap-2">
         <div className="relative min-w-0 flex-1">
           <Icon name="search" className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-sub" />

@@ -56,7 +56,7 @@ export const TaskCatalog = ({ selectedId, onSelect, onFirstPage }: Props) => {
         </span>
       </div>
 
-      <ul data-testid="task-list" aria-label="Problems" aria-busy={!current} className="-mx-2 flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto overscroll-contain px-2 pb-2">
+      <ul data-tour="training-list" data-testid="task-list" aria-label="Problems" aria-busy={!current} className="-mx-2 flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto overscroll-contain px-2 pb-2">
         {!current && [0, 1, 2, 3, 4, 5].map((i) => <li key={i}><TaskCardSkeleton /></li>)}
 
         {current?.error && (

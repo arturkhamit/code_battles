@@ -4,8 +4,10 @@ import { CodePanel } from "../components/CodePanel"
 import { TaskCatalog } from "../components/catalog/TaskCatalog"
 import { FloatingCard } from "../components/layout/FloatingCard"
 import { TaskPanel } from "../components/TaskPanel"
+import { HowItWorks } from "../components/guide/HowItWorks"
 import { Button } from "../components/ui/Button"
 import { EmptyState } from "../components/ui/EmptyState"
+import { useGuide } from "../hooks/use-guide"
 import { useCatalogParams } from "../hooks/use-catalog-params"
 import { useMediaQuery } from "../hooks/use-media-query"
 import { usePageTitle } from "../hooks/use-page-title"
@@ -59,6 +61,8 @@ export const TrainingPage = () => {
   const [submit, setSubmit] = useState<{ id: number | null; status: SubmitStatus }>({ id: null, status: { kind: "none" } })
   const [cooldown, setCooldown] = useState(0)
   const editorRef = useRef<HTMLTextAreaElement>(null)
+  // ready: the catalog is in and the chosen task has loaded (its "Pick for battle" button is a target)
+  const guide = useGuide("training", { ready: rows.length > 0 && (selectedId === null || task !== null || error !== null) })
   usePageTitle(task && taskId ? task.name : "Training")
 
   useEffect(() => {
@@ -107,6 +111,7 @@ export const TrainingPage = () => {
       <h1 className="sr-only">Training</h1>
       <FloatingCard
         title="Problems"
+        aside={<HowItWorks guide={guide} />}
         className={`min-h-[70dvh] lg:sticky lg:top-4 lg:h-[calc(100dvh-2rem)] lg:min-h-0 xl:static xl:h-auto ${taskId ? "max-lg:hidden" : ""}`}
       >
         <TaskCatalog selectedId={selectedId} onSelect={handleSelect} onFirstPage={setRows} />
@@ -131,7 +136,7 @@ export const TrainingPage = () => {
                     <Button variant="primary" onClick={solve} className="xl:hidden">
                       Solve
                     </Button>
-                    <Button icon="lightning" onClick={() => navigate(`/unranked?task=${task.id}`)}>
+                    <Button data-tour="training-battle" icon="lightning" onClick={() => navigate(`/unranked?task=${task.id}`)}>
                       Pick for battle
                     </Button>
                   </>
@@ -155,6 +160,7 @@ export const TrainingPage = () => {
           />
         </FloatingCard>
       </div>
+      {guide.tour}
     </div>
   )
 }
