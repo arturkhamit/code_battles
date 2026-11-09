@@ -1,16 +1,16 @@
 import { NavLink } from "react-router-dom"
 import { Icon, type IconName } from "../ui/Icon"
 
-const tabs: { to: string; label: string; icon: IconName; soon?: boolean }[] = [
+const tabs: { to: string; label: string; icon: IconName }[] = [
   { to: "/training", label: "Training", icon: "book" },
   { to: "/unranked", label: "Unranked", icon: "lightning" },
-  { to: "/ranked", label: "Ranked", icon: "swords", soon: true },
-  { to: "/leaderboard", label: "Leaderboard", icon: "trophy", soon: true },
+  { to: "/ranked", label: "Ranked", icon: "swords" },
+  { to: "/leaderboard", label: "Leaderboard", icon: "trophy" },
 ]
 
-export const Navbar = ({ vertical = false, onNavigate }: { vertical?: boolean; onNavigate?: () => void }) => (
+export const Navbar = ({ vertical = false, onNavigate, username }: { vertical?: boolean; onNavigate?: () => void; username?: string }) => (
   <ul className={vertical ? "flex flex-col gap-1" : "flex items-center gap-1"}>
-    {tabs.map((tab) => (
+    {(vertical && username ? [...tabs, { to: `/players/${encodeURIComponent(username)}`, label: "My profile", icon: "user" as const }] : tabs).map((tab) => (
       <li key={tab.to}>
         <NavLink
           to={tab.to}
@@ -23,7 +23,6 @@ export const Navbar = ({ vertical = false, onNavigate }: { vertical?: boolean; o
         >
           <Icon name={tab.icon} />
           {tab.label}
-          {tab.soon && <span className="rounded-full bg-input-bg px-1.5 py-px text-[11px] font-medium text-sub">Soon</span>}
         </NavLink>
       </li>
     ))}

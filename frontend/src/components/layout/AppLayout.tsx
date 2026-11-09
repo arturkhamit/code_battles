@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from "react"
 import { Link, Outlet, useLocation } from "react-router-dom"
 import { useAuthContext } from "../../hooks/auth-context"
-import { btn } from "../../lib/ui"
+import { useMyRating } from "../../hooks/my-rating-context"
+import { Avatar, Rating } from "../rating/parts"
+import { btn, buttonClass } from "../../lib/ui"
 import { Icon } from "../ui/Icon"
 import { Footer } from "./Footer"
 import { Navbar } from "./Navbar"
@@ -26,6 +28,8 @@ export const AppLayout = () => {
   const headerRef = useRef<HTMLElement>(null)
   const toggleRef = useRef<HTMLButtonElement>(null)
   const username = auth.status === "authenticated" ? auth.user.username : ""
+  const signedOut = auth.status === "anonymous"
+  const { me } = useMyRating()
 
   useEffect(() => {
     if (!menuOpen) return
@@ -58,16 +62,31 @@ export const AppLayout = () => {
             <Navbar />
           </nav>
           <div className="ml-auto flex items-center gap-2">
-            <span className="hidden max-w-48 items-center gap-2 text-sm text-sub sm:flex" title={username}>
-              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-sub-alt text-xs font-bold text-text uppercase" aria-hidden="true">
-                {username.slice(0, 2)}
-              </span>
-              <span className="truncate">{username}</span>
-            </span>
-            <button type="button" onClick={() => logout()} className={`${btn.ghost} px-2 sm:px-3`} aria-label={`Log out ${username}`}>
-              <Icon name="logout" />
-              <span className="hidden sm:inline">Log out</span>
-            </button>
+            {signedOut ? (
+              <>
+                <Link to="/login" state={{ from: location.pathname + location.search }} className={buttonClass("ghost")}>Sign in</Link>
+                <Link to="/register" className={`${buttonClass("primary")} hidden sm:inline-flex`}>Sign up</Link>
+              </>
+            ) : (
+              username && (
+                <>
+                  <Link
+                    to={`/players/${encodeURIComponent(username)}`}
+                    className="hidden max-w-60 min-h-10 items-center gap-2 rounded-lg px-2 text-sm text-sub hover:bg-sub-alt/60 hover:text-text sm:flex"
+                    title="My profile"
+                    aria-label={me ? `My profile, rating ${me.rating}${me.provisional ? " (provisional)" : ""}` : "My profile"}
+                  >
+                    <Avatar username={username} />
+                    <span className="truncate">{username}</span>
+                    {me && <Rating value={me.rating} provisional={me.provisional} className="font-mono text-xs font-bold text-text" />}
+                  </Link>
+                  <button type="button" onClick={() => logout()} className={`${btn.ghost} px-2 sm:px-3`} aria-label={`Log out ${username}`}>
+                    <Icon name="logout" />
+                    <span className="hidden sm:inline">Log out</span>
+                  </button>
+                </>
+              )
+            )}
             <button
               ref={toggleRef}
               type="button"
@@ -83,8 +102,13 @@ export const AppLayout = () => {
         </div>
         {menuOpen && (
           <nav id="mobile-nav" aria-label="Main" className="border-t border-card-border/60 py-3 md:hidden">
-            <p className="mb-2 truncate px-3 text-xs text-sub">Signed in as {username}</p>
-            <Navbar vertical onNavigate={() => setMenuOpen(false)} />
+            <p className="mb-2 truncate px-3 text-xs text-sub">
+              {signedOut ? "Not signed in" : <>Signed in as {username}{me && <> · rating <Rating value={me.rating} provisional={me.provisional} /></>}</>}
+            </p>
+            <Navbar vertical onNavigate={() => setMenuOpen(false)} username={username} />
+            {signedOut && (
+              <Link to="/register" className={`${buttonClass("secondary")} mt-2 w-full`}>Create account</Link>
+            )}
           </nav>
         )}
       </header>

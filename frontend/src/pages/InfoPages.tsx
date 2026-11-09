@@ -36,14 +36,6 @@ const ComingSoon = ({ title, text, icon }: { title: string; text: string; icon: 
   )
 }
 
-export const RankedPage = () => (
-  <ComingSoon icon="swords" title="Ranked battles" text="Ranked matchmaking with an ELO rating is not open yet. Until then, unranked battles use the same tasks and rules, without changing anyone's rating." />
-)
-
-export const LeaderboardPage = () => (
-  <ComingSoon icon="trophy" title="Leaderboard" text="The leaderboard opens together with ranked battles, once ratings exist to rank." />
-)
-
 export const SuggestionsPage = () => (
   <ComingSoon icon="book" title="Task suggestions" text="Proposing your own problems is planned. For now the catalog holds the code_contests problem set." />
 )
