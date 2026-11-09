@@ -183,7 +183,7 @@ export const LeaderboardPage = () => {
 
       {authed && board && !loading && (board.me && !meOnPage ? (
         <aside aria-label="Your place" data-tour="leaderboard-me" className="sticky bottom-3 z-10 flex items-center gap-3 rounded-xl border border-accent/50 bg-sub-alt px-4 py-3 shadow-lg shadow-black/40 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-          <span className="num text-sm text-sub">#{board.me.rank}</span>
+          <span className="num text-sm text-sub">{board.me.rank == null ? "—" : `#${board.me.rank}`}</span>
           <Link to={`/players/${encodeURIComponent(me)}`} className="min-w-0 flex-1 truncate font-medium text-text hover:text-accent hover:underline">{me} <span className="text-xs font-normal text-sub">(you)</span></Link>
           <span className="num text-xs text-sub">{board.me.games} games</span>
           <Rating value={board.me.rating} className="font-mono text-lg font-bold text-text" />

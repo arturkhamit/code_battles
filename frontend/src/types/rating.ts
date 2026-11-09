@@ -35,7 +35,7 @@ export type LeaderboardPage = {
   count: number
   next: string | null
   previous: string | null
-  me: { rank: number; rating: number; games: number } | null
+  me: { rank: number | null; rating: number; games: number } | null
   results: LeaderboardRow[]
 }
 
