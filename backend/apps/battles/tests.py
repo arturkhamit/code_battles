@@ -16,6 +16,7 @@ BATTLE = {
 # every route that only FastAPI may call
 INTERNAL_ROUTES = [
     ("get", "/internal/battles/"),
+    ("get", "/internal/battles/1/state/"),
     ("patch", "/internal/battles/join/1/"),
     ("patch", "/internal/battles/leave/1/"),
     ("patch", "/internal/battles/start/1/"),

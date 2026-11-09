@@ -72,6 +72,7 @@ def test_join_answers_with_the_role_and_the_state_of_the_battle(internal, make_b
         "status": "waiting",
         "battle_status": "pending",
         "type": "1v1",
+        "ranked": False,
         "max_participants": 2,
         "players_count": 1,
         "task_id": battle.task,
