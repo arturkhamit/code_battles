@@ -22,3 +22,7 @@ dev = [
 
 [tool.uv]
 default-groups = ["dev"]
+
+[tool.ruff.lint]
+# FastAPI dependencies are declared as argument defaults (B008 would flag every endpoint)
+flake8-bugbear.extend-immutable-calls = ["fastapi.Depends", "fastapi.Query"]

@@ -10,9 +10,9 @@ class LogoutSerializer(serializers.Serializer):
         try:
             token = RefreshToken(attrs["refresh"])
             token.blacklist()
-        except TokenError:
+        except TokenError as exc:
             raise serializers.ValidationError(
                 {"refresh": "Token is invalid or already blacklisted"}
-            )
+            ) from exc
 
         return {"message": "User logged out successfully"}

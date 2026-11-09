@@ -11,9 +11,9 @@ def decode_access_token(token: str) -> dict:
     try:
         payload = jwt.decode(token, settings.JWT_SIGNING_KEY, algorithms=["HS256"])
     except jwt.ExpiredSignatureError:
-        raise ValueError("Token has expired")
+        raise ValueError("Token has expired") from None
     except jwt.PyJWTError:
-        raise ValueError("Invalid token")
+        raise ValueError("Invalid token") from None
 
     if payload.get("token_type") != "access":
         raise ValueError("Not an access token")
@@ -40,7 +40,7 @@ async def get_current_user(
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail=str(exc),
-        )
+        ) from exc
     return _identity(payload)
 
 
@@ -48,5 +48,5 @@ async def get_current_user_ws(token: str = Query(...)) -> dict:
     try:
         payload = decode_access_token(token)
     except ValueError:
-        raise WebSocketException(code=status.WS_1008_POLICY_VIOLATION)
+        raise WebSocketException(code=status.WS_1008_POLICY_VIOLATION) from None
     return _identity(payload)

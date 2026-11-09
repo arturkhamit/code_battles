@@ -65,5 +65,5 @@ class RegisterSerializer(serializers.ModelSerializer):
         validated_data.pop("password2")
 
         user = User.objects.create_user(password=password, **validated_data)
-        profile = create_profile(user_id=user.id)
+        create_profile(user_id=user.id)
         return user
