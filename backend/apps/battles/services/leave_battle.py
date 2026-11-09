@@ -12,7 +12,8 @@ logger = logging.getLogger(__name__)
 
 
 def leave_battle(*, battle_id, user_id) -> Battle:
-    """pending: the row goes, the place is free again.
+    """pending: the row goes, the place is free again. A ranked battle keeps the row: matchmaking
+    seated the player, nobody else may join, and he must be able to come back (reload, reconnect).
     active: the row stays as `disconnected`, a rejoin gets the same role back.
     finished: nothing to do.
     """
@@ -28,7 +29,8 @@ def leave_battle(*, battle_id, user_id) -> Battle:
             )
 
         if battle.status == Battle.Status.PENDING:
-            participant.delete()
+            if not battle.ranked:
+                participant.delete()
         else:
             participant.status = Participant.Status.DISCONNECTED
             participant.left_at = timezone.now()  # finish_battle overwrites status, this stays

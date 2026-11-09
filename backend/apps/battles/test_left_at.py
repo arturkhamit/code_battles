@@ -55,3 +55,10 @@ def test_leaving_a_pending_battle_does_not_touch_left_at(internal, make_battle, 
     leave(internal, battle, b)
     assert not Participant.objects.filter(battle=battle, user=b).exists()
     assert left_at(battle, a) is None
+
+
+def test_leaving_a_pending_ranked_battle_keeps_the_seat_so_the_player_can_come_back(internal, ranked):
+    battle, a, b = ranked
+    assert leave(internal, battle, b).status_code == 200
+    assert Participant.objects.filter(battle=battle, user=b, role="player").exists()
+    assert join(internal, battle, b).status_code == 200
