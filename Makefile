@@ -15,7 +15,7 @@ MANAGE = $(DC) exec -T django python manage.py
 
 .DEFAULT_GOAL := help
 .PHONY: help up down logs shell test lint migrate migration build deploy rollback backup restore \
-        update-deps createsuperuser manage import-tasks sandbox-images expire-battles flush-tokens
+        update-deps createsuperuser manage import-tasks sandbox-images expire-battles flush-tokens rate-pending
 
 help: ## this list
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | sed -E 's/:.*## /\t/' | sort
@@ -94,3 +94,6 @@ expire-battles: ## close pending battles that waited too long (cron: hourly)
 
 flush-tokens: ## delete expired JWT blacklist rows (cron: daily)
 	$(MANAGE) flushexpiredtokens
+
+rate-pending: ## rate finished ranked battles whose rating failed (safe to repeat; undo one: make manage cmd="void_rating <id>")
+	$(MANAGE) rate_pending_battles

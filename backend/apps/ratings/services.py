@@ -3,11 +3,13 @@ from datetime import timedelta
 
 from django.contrib.auth import get_user_model
 from django.db import transaction
+from django.db.models import Max
 from django.utils import timezone
 from infrastructure.messaging.battle_events import notify_rating_changes
 
 from apps.accounts.models import Profile
 from apps.battles.models import Battle, Participant
+from apps.battles.services.common import lock_battle
 from apps.ratings import config, elo
 from apps.ratings.models import RatingChange
 
@@ -184,3 +186,33 @@ def rate_battle(battle: Battle) -> None:
             apply_battle_result(battle)
     except Exception:
         logger.exception("Rating of battle %d failed, it stays unrated", battle.pk)
+
+
+def void_battle_rating(battle_id: int) -> int:
+    """Take the rating of a battle back (admin repair of a bad battle). Returns the number of
+    players restored. The battle stays marked as processed (`rated_at` set, no rows), so
+    rate_pending_battles does not rate it again. Later battles are not recalculated."""
+    with transaction.atomic():
+        battle = lock_battle(battle_id)
+        rows = list(battle.rating_changes.order_by("user_id"))
+        if not rows:
+            return 0
+        profiles = _lock_profiles([r.user_id for r in rows])
+        battle.rating_changes.all().delete()
+        for row in rows:
+            profile = profiles[row.user_id]
+            profile.rating = (profile.rating or config.START) - row.delta
+            profile.ranked_games = max(0, profile.ranked_games - 1)
+            field = {
+                Outcome.WIN: "ranked_wins",
+                Outcome.DRAW: "ranked_draws",
+            }.get(row.outcome, "ranked_losses")
+            setattr(profile, field, max(0, getattr(profile, field) - 1))
+            best = RatingChange.objects.filter(user_id=row.user_id).aggregate(m=Max("rating_after"))["m"]
+            profile.peak_rating = max(config.START, best or 0, profile.rating)
+        Profile.objects.bulk_update(
+            profiles.values(),
+            ["rating", "peak_rating", "ranked_games", "ranked_wins", "ranked_draws", "ranked_losses"],
+        )
+        logger.warning("Rating of battle %d voided for users %s", battle_id, sorted(profiles))
+        return len(rows)
