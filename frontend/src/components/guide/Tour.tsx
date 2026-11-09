@@ -37,7 +37,10 @@ export const Tour = ({ steps, onClose }: { steps: TourStep[]; onClose: () => voi
     if (!dialog || list.length === 0) return
     const before = document.activeElement as HTMLElement | null
     if (!dialog.open) dialog.showModal()
-    return () => before?.focus?.()
+    return () => {
+      dialog.close() // first: while the modal is open the page is inert and ignores focus()
+      before?.focus?.()
+    }
   }, [list])
 
   // Next has the focus on every step: Back and Skip come and go, and Enter keeps paging

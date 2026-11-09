@@ -7,26 +7,29 @@ const STORAGE_KEYS = {
   USERNAME: "cb_username",
 } as const
 
-// localStorage can throw on any access (Chrome with "Block all cookies"): then nobody is signed in.
+// localStorage can throw on any access (Chrome with "Block all cookies"): then the tokens live in
+// memory and the session lasts until the page is closed.
+const memory = new Map<string, string>()
 const read = (key: string) => {
   try {
-    return localStorage.getItem(key)
+    return localStorage.getItem(key) ?? memory.get(key) ?? null
   } catch {
-    return null
+    return memory.get(key) ?? null
   }
 }
 const write = (key: string, value: string) => {
   try {
     localStorage.setItem(key, value)
   } catch {
-    /* no storage: the session lasts until the page is closed */
+    memory.set(key, value)
   }
 }
 const remove = (key: string) => {
+  memory.delete(key)
   try {
     localStorage.removeItem(key)
   } catch {
-    /* nothing to remove */
+    /* only in memory */
   }
 }
 

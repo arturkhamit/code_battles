@@ -66,7 +66,7 @@ export const AppLayout = () => {
             {signedOut ? (
               <>
                 <Link to="/login" state={{ from: location.pathname + location.search }} className={buttonClass("ghost")}>Sign in</Link>
-                <Link to="/register" className={`${buttonClass("primary")} hidden sm:inline-flex`}>Sign up</Link>
+                <Link to="/register" className={`${buttonClass("primary")} max-sm:hidden`}>Sign up</Link>
               </>
             ) : (
               username && (
