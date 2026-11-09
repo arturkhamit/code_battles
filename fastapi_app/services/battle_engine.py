@@ -37,6 +37,7 @@ class Conn:
     role: str  # player | spectator, as confirmed by Django
     task_id: int | None
     replaced: bool = False  # closed by a newer socket of the same user: no leave, no user_left
+    ranked: bool = False
 
 
 class BattleConnectionManager:

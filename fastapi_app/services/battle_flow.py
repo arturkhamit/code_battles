@@ -6,6 +6,12 @@ meta (the task of the battle, from Django), the time-up timers and the idle clea
                         race safely, also between workers
   battle:{id}:meta      hash {task_id}: the only source of the task a submission is judged on
   battle:{id}:idle_ttl  expires 5 minutes after the last socket left -> Django deletes the battle
+  battle:{id}:autostart "1" (SET NX) once a ranked battle is being auto-started: one starter only
+
+Ranked battles (matchmaking) add two in-process timers, like the time-up ones (lost on a
+restart: Django then removes an unstarted battle itself and rates a leaver as the loser):
+  no-show  armed by the first player who arrives; if the others do not, the battle is deleted
+  forfeit  armed when a player leaves a running battle; the last one standing wins
 """
 
 import asyncio
@@ -14,6 +20,7 @@ import re
 import time
 from contextlib import suppress
 
+from core.config import settings
 from core.tasks import spawn
 from infrastructure.redis.client import get_redis, redis_db
 from services import django_callbacks as django
@@ -30,6 +37,11 @@ _DEADLINE_KEY = re.compile(r"^battle:(\d+):deadline$")
 _IDLE_KEY = re.compile(r"^battle:(\d+):idle_ttl$")
 
 _timers: dict[int, asyncio.Task] = {}
+_no_show: dict[int, asyncio.Task] = {}
+_forfeits: dict[tuple[int, int], asyncio.Task] = {}
+
+AUTOSTART_TTL = 300
+AUTOSTART_ATTEMPTS = 3
 
 
 def remaining_seconds(deadline: float) -> float:
@@ -66,6 +78,7 @@ async def get_task_id(battle_id: int) -> int | None:
 async def begin(battle_id: int, deadline: float) -> None:
     await get_redis().set(f"battle:{battle_id}:deadline", deadline, ex=DEADLINE_TTL)
     arm_timer(battle_id, deadline)
+    _cancel(_no_show.pop(battle_id, None))
     await manager.publish(battle_id, started_event(deadline))
 
 
@@ -78,8 +91,9 @@ async def finish_battle(
         return False
     await redis.delete(f"battle:{battle_id}:deadline")
     timer = _timers.pop(battle_id, None)
-    if timer and timer is not asyncio.current_task():
-        timer.cancel()
+    _cancel(timer)
+    for key in [k for k in _forfeits if k[0] == battle_id]:
+        _cancel(_forfeits.pop(key))
 
     # Django first: the outbox keeps the result even if the publish below fails
     spawn(django.finish_reliably(battle_id, winner_id), name=f"finish-{battle_id}")
@@ -99,6 +113,11 @@ async def finish_battle(
         extra={"battle_id": battle_id, "user_id": winner_id},
     )
     return True
+
+
+def _cancel(task: asyncio.Task | None) -> None:
+    if task is not None and task is not asyncio.current_task():
+        task.cancel()
 
 
 # --- time-up timers -------------------------------------------------------------------------
@@ -142,9 +161,105 @@ async def rearm_timers() -> int:
 
 
 def cancel_timers() -> None:
-    for timer in list(_timers.values()):
-        timer.cancel()
-    _timers.clear()
+    for registry in (_timers, _no_show, _forfeits):
+        for timer in list(registry.values()):
+            timer.cancel()
+        registry.clear()
+
+
+# --- ranked: auto-start, no-show, forfeit ---------------------------------------------------
+
+
+async def ranked_player_arrived(conn, assigned) -> None:
+    """A player's socket is registered in a ranked battle. Pending: the first arrival arms the
+    no-show timer, the last one starts the battle (the creator needs no Start button).
+    Running: he is back, so his forfeit timer is off."""
+    battle_id = conn.battle_id
+    if assigned.battle_status != "pending":
+        _cancel(_forfeits.pop((battle_id, conn.user_id), None))
+        return
+    if battle_id not in _no_show:
+        _no_show[battle_id] = spawn(_no_show_timer(battle_id), name=f"no-show-{battle_id}")
+    present = sum(1 for c in manager.local_sockets.get(battle_id, {}).values() if c.role == "player")
+    if present >= assigned.max_participants:  # shortcut: sockets of this process, one worker (DK-3)
+        await _autostart(battle_id, assigned.creator_id)
+
+
+async def _autostart(battle_id: int, creator_id: int) -> None:
+    redis = get_redis()
+    key = f"battle:{battle_id}:autostart"
+    if not await redis.set(key, "1", nx=True, ex=AUTOSTART_TTL):
+        return
+    for attempt in range(AUTOSTART_ATTEMPTS):
+        try:
+            data = await django.start_battle(battle_id, creator_id)
+        except django.DjangoError as exc:
+            logger.warning("Auto-start refused: %s", exc, extra={"battle_id": battle_id})
+            if exc.unavailable and attempt + 1 < AUTOSTART_ATTEMPTS:
+                await asyncio.sleep(1.0)
+                continue
+            await redis.delete(key)
+            return
+        deadline = data.get("deadline")
+        if not isinstance(deadline, (int, float)):
+            logger.error("Auto-start: Django returned no deadline", extra={"battle_id": battle_id})
+            return
+        await begin(battle_id, float(deadline))
+        return
+
+
+async def _no_show_timer(battle_id: int) -> None:
+    try:
+        await asyncio.sleep(settings.RANKED_NOSHOW_SECONDS)
+        redis = get_redis()
+        if await redis.exists(f"battle:{battle_id}:autostart", f"battle:{battle_id}:deadline"):
+            return
+        try:
+            await django.delete_battle(battle_id)  # Django deletes pending battles only
+        except django.DjangoError as exc:
+            if exc.status != 404:
+                logger.warning("No-show battle not deleted: %s", exc, extra={"battle_id": battle_id})
+                return
+        await manager.publish(
+            battle_id, {"event": "match_cancelled", "data": {"reason": "opponent_no_show"}}
+        )
+        await redis.delete(f"battle:{battle_id}:meta")
+        logger.info("Ranked battle cancelled: no-show", extra={"battle_id": battle_id})
+    finally:
+        if _no_show.get(battle_id) is asyncio.current_task():
+            del _no_show[battle_id]
+
+
+async def ranked_player_left(battle_id: int, user_id: int) -> None:
+    """A player left a ranked battle (Django has been told). If it is running, start his forfeit clock."""
+    redis = get_redis()
+    if not await redis.exists(f"battle:{battle_id}:deadline") or await redis.exists(
+        f"battle:{battle_id}:finished"
+    ):
+        return
+    key = (battle_id, user_id)
+    _cancel(_forfeits.pop(key, None))
+    _forfeits[key] = spawn(_forfeit_timer(battle_id, user_id), name=f"forfeit-{battle_id}-{user_id}")
+
+
+async def _forfeit_timer(battle_id: int, user_id: int) -> None:
+    try:
+        await asyncio.sleep(settings.RANKED_FORFEIT_SECONDS)
+        if manager.user_present(battle_id, user_id):
+            return
+        try:
+            state = await django.battle_state(battle_id)
+        except django.DjangoError as exc:
+            logger.warning("Forfeit check failed: %s", exc, extra={"battle_id": battle_id})
+            return
+        if state.get("status") != "active":
+            return
+        in_game = [p for p in state["players"] if p["status"] == "playing" and p["left_at"] is None]
+        if len(in_game) == 1:  # more than one: the battle goes on, Django rates the leavers last
+            await finish_battle(battle_id, in_game[0]["user_id"], in_game[0]["username"], "forfeit")
+    finally:
+        if _forfeits.get((battle_id, user_id)) is asyncio.current_task():
+            del _forfeits[(battle_id, user_id)]
 
 
 # --- idle clean-up (Redis keyspace events) --------------------------------------------------

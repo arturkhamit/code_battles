@@ -32,7 +32,7 @@ async def test_role_assigned_carries_the_lobby_state_and_who_the_creator_is(serv
 
     common = {"battle_id": battle, "task_id": 7, "type": "1v1", "battle_status": "pending",
               "max_participants": 2, "creator_id": a, "role": "player",
-              "creator_username": f"user{a}", "duration": 1.0}
+              "creator_username": f"user{a}", "duration": 1.0, "ranked": False}
     assert first["data"] == {**common, "players_count": 1, "is_creator": True}
     assert second["data"] == {**common, "players_count": 2, "is_creator": False}
 

@@ -30,6 +30,11 @@ class Settings(BaseSettings):
     SUBMIT_COOLDOWN_SECONDS: int = Field(3, ge=0)
     WS_CONNECTS_PER_MINUTE: int = Field(20, ge=1)
 
+    # Ranked battles: how long the other players have to show up, and how long a player may be
+    # away from a running battle before he forfeits it.
+    RANKED_NOSHOW_SECONDS: float = Field(60.0, gt=0)
+    RANKED_FORFEIT_SECONDS: float = Field(60.0, gt=0)
+
     model_config = SettingsConfigDict(
         env_file=".env", env_file_encoding="utf-8", extra="ignore"
     )

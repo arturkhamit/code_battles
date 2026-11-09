@@ -30,6 +30,7 @@ class FakeDjango:
     def __init__(self):
         self.battles: dict[int, dict] = {}
         self.left: list[tuple[int, int]] = []
+        self.deleted: list[int] = []
         self.finishes: list[tuple[int, int | None]] = []
         self.task_requests: list[int] = []
         self.catalog_queries: list[dict] = []
@@ -40,11 +41,18 @@ class FakeDjango:
         self.ready_status = 200
 
     def add_battle(self, battle_id, creator, *, type="1v1", max_participants=2, task=1,
-                   invite=None, status="pending", duration_seconds=60):
+                   invite=None, status="pending", duration_seconds=60, ranked=False):
+        """ranked: matchmaking has seated `creator` and the others already (`seated`), nobody
+        else may join, and leaving a pending battle keeps the seat."""
         self.battles[battle_id] = {
             "creator": creator, "type": type, "max": max_participants, "task": task,
             "invite": invite, "status": status, "duration": duration_seconds, "parts": {},
+            "ranked": ranked, "out": set(),
         }
+
+    def seat(self, battle_id, *user_ids):
+        for user_id in user_ids:
+            self.battles[battle_id]["parts"][user_id] = "player"
 
     def players(self, battle) -> int:
         return sum(1 for role in battle["parts"].values() if role == "player")
@@ -74,6 +82,8 @@ class FakeDjango:
             return httpx.Response(200, json={"count": count, "next": None, "previous": None,
                                              "results": [item] * max(0, min(limit, count - offset))})
 
+        if match := re.fullmatch(r"/internal/battles/(\d+)/state/", path):
+            return self._state(self.battles.get(int(match.group(1))))
         match = re.fullmatch(r"/internal/battles/(join|leave|start|finish|delete)/(\d+)/", path)
         if not match:
             return httpx.Response(404, json={"detail": "Not found."})
@@ -93,7 +103,10 @@ class FakeDjango:
         if action == "leave":
             self.left.append((battle_id, user_id))
             if battle["status"] == "pending":
-                battle["parts"].pop(user_id, None)
+                if not battle["ranked"]:
+                    battle["parts"].pop(user_id, None)
+            else:
+                battle["out"].add(user_id)
             return httpx.Response(200, json={"battle_status": battle["status"],
                                              "players_count": self.players(battle)})
         if action == "start":
@@ -108,7 +121,25 @@ class FakeDjango:
             battle["status"] = "finished"
             self.finishes.append((battle_id, body["winner_id"]))
             return httpx.Response(200, json={"status": "success"})
+        if battle["status"] != "pending":
+            return httpx.Response(409, json={"detail": "Only pending battles can be deleted."})
+        self.deleted.append(battle_id)
+        del self.battles[battle_id]
         return httpx.Response(204)
+
+    def _state(self, battle):
+        if battle is None:
+            return httpx.Response(404, json={"detail": "Not found."})
+        players = [
+            {"user_id": uid, "username": f"user{uid}",
+             "status": "disconnected" if uid in battle["out"] else "playing",
+             "left_at": "2026-01-01T00:00:00Z" if uid in battle["out"] else None}
+            for uid, role in battle["parts"].items() if role == "player"
+        ]
+        return httpx.Response(200, json={
+            "ranked": battle["ranked"], "status": battle["status"], "creator_id": battle["creator"],
+            "max_participants": battle["max"], "players": players,
+        })
 
     def _join(self, battle, battle_id, body):
         user_id, role = body["user_id"], body.get("role")
@@ -122,10 +153,13 @@ class FakeDjango:
             has_room = pending and self.players(battle) < battle["max"]
             if role == "player" and not has_room:
                 return httpx.Response(409, json={"detail": "Battle is full." if pending else "Battle has already started."})
+            if battle["ranked"]:
+                return httpx.Response(403, json={"detail": "This is a ranked battle: only its players can join."})
             battle["parts"][user_id] = role or ("player" if has_room else "spectator")
+        battle["out"].discard(user_id)
         return httpx.Response(200, json={
             "id": 1, "role": battle["parts"][user_id], "status": "waiting",
-            "battle_status": battle["status"], "type": battle["type"],
+            "battle_status": battle["status"], "type": battle["type"], "ranked": battle["ranked"],
             "max_participants": battle["max"], "players_count": self.players(battle),
             "task_id": battle["task"], "creator_id": battle["creator"],
             "creator_username": f"user{battle['creator']}", "duration": battle["duration"] / 60,

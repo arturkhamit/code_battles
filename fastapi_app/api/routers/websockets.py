@@ -96,6 +96,11 @@ async def battle_websocket(
 
     try:
         await _announce(conn, assigned)
+        if conn.ranked and conn.role == "player":
+            try:
+                await battle_flow.ranked_player_arrived(conn, assigned)
+            except Exception:
+                logger.exception("Ranked arrival failed", extra={"battle_id": battle_id, "user_id": user_id})
         await _serve(conn)
     except WebSocketDisconnect:
         pass
@@ -124,6 +129,7 @@ async def _join(websocket, battle_id, user, role, invite) -> tuple[Conn, RoleAss
             username=user["username"],
             role=joined["role"],
             task_id=joined.get("task_id"),
+            ranked=bool(joined.get("ranked")),
         )
         try:
             assigned = RoleAssigned.model_validate(
@@ -302,3 +308,8 @@ async def _leave(conn: Conn) -> None:
         await django.leave(conn.battle_id, conn.user_id)
     except django.DjangoError as exc:
         logger.warning("Leave not delivered: %s", exc, extra=extra)
+    if conn.ranked and conn.role == "player":
+        try:
+            await battle_flow.ranked_player_left(conn.battle_id, conn.user_id)
+        except Exception:
+            logger.exception("Could not start the forfeit timer", extra=extra)

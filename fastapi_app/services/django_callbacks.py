@@ -142,6 +142,11 @@ async def finish(battle_id: int, winner_id: int | None, retries: int = 2) -> dic
     )
 
 
+async def battle_state(battle_id: int) -> dict:
+    """{ranked, status, creator_id, max_participants, players: [{user_id, username, status, left_at}]}"""
+    return await _request("GET", f"/battles/{battle_id}/state/", retries=2)
+
+
 async def delete_battle(battle_id: int) -> dict:
     return await _request("DELETE", f"/battles/delete/{battle_id}/")
 
