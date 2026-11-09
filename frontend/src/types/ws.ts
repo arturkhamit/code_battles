@@ -1,4 +1,5 @@
 import type { BattleType, Language } from "./battle"
+import type { RatingChangeRow } from "./rating"
 
 export type WsClientMessage =
   | { action: "start_battle_request" }
@@ -38,6 +39,8 @@ export type WsRoleAssigned = {
   is_creator: boolean
   creator_username?: string | null
   duration?: number | null // minutes
+  // a matchmaking battle: no Start button, it starts itself when everyone is in
+  ranked?: boolean
 }
 
 export type WsServerEvent =
@@ -53,8 +56,10 @@ export type WsServerEvent =
       data: {
         winner_id: number | null
         winner_username: string | null
-        reason: "solved" | "time_up"
+        reason: "solved" | "time_up" | "forfeit"
       }
     }
+  | { event: "rating_changes"; data: { battle_id: number; rated: boolean; players: RatingChangeRow[] } }
+  | { event: "match_cancelled"; data: { reason: "opponent_no_show" } }
   | { event: "chat_message"; data: { user_id: number; username: string; message: string } }
   | { event: "error"; data: { code: string; message: string; retry_after?: number } }

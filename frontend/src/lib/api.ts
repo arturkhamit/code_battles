@@ -6,6 +6,8 @@ export type ApiError = {
   status: number
   isHtml: boolean
   retryAfter?: number
+  /** the parsed JSON body of an error answer, for codes like {code: "already_in_battle", battle_id} */
+  body?: unknown
 }
 
 export type ApiResult<T> =
@@ -103,6 +105,7 @@ export const safeFetch = async <T = unknown>(
           status: response.status,
           isHtml: false,
           retryAfter,
+          body: json,
         },
       }
     }

@@ -18,6 +18,7 @@ import type {
   LogEntry,
   SubmitStatus,
 } from "../types/battle"
+import type { RatingChangeRow } from "../types/rating"
 import type { TaskInfo } from "../types/task"
 import type { WsServerEvent } from "../types/ws"
 import { useTimer } from "./use-timer"
@@ -27,7 +28,10 @@ const MAX_LOGS = 500
 
 type Action =
   | { type: "LOG"; entry: LogEntry }
-  | { type: "JOINED"; isSpectator: boolean; isCreator: boolean; count: number; facts: BattleFacts }
+  | { type: "JOINED"; isSpectator: boolean; isCreator: boolean; count: number; facts: BattleFacts; ranked: boolean }
+  | { type: "RATINGS"; rows: RatingChangeRow[] }
+  | { type: "CANCELLED"; reason: string }
+  | { type: "OPPONENT"; left: string | null }
   | { type: "FINISHED"; result: BattleResult }
   | { type: "PARTICIPANTS"; count: number }
   | { type: "TASK"; taskId: number }
@@ -48,10 +52,17 @@ const reducer = (state: BattleState, action: Action): BattleState => {
         isCreator: action.isCreator,
         participantsCount: action.count,
         facts: action.facts,
+        ranked: action.ranked,
         phase: state.phase === "connecting" ? "lobby" : state.phase,
       }
     case "FINISHED":
       return { ...state, phase: "finished", result: action.result }
+    case "RATINGS":
+      return { ...state, ratingChanges: action.rows }
+    case "OPPONENT":
+      return { ...state, opponentLeft: action.left }
+    case "CANCELLED":
+      return { ...state, cancelled: { reason: action.reason } }
     case "PARTICIPANTS":
       return { ...state, participantsCount: action.count }
     case "TASK":
@@ -95,6 +106,10 @@ const initState = (battleId: number): BattleState => ({
   closed: null,
   facts: null,
   result: null,
+  ranked: false,
+  cancelled: null,
+  opponentLeft: null,
+  ratingChanges: null,
 })
 
 /** One battle, from mount to unmount: BattlePage remounts it (key) for another battle or role. */
@@ -122,6 +137,7 @@ export const useBattle = (target: WsTarget, userId: number) => {
             type: "JOINED",
             isSpectator: spectating,
             isCreator: is_creator,
+            ranked: event.data.ranked === true,
             count: players_count,
             facts: {
               type,
@@ -159,7 +175,7 @@ export const useBattle = (target: WsTarget, userId: number) => {
           if (winner_id === null) {
             message = reason === "time_up" ? "Time is up: a draw." : "Battle finished: a draw."
           } else if (winner_id === userId) {
-            message = "You won!"
+            message = reason === "forfeit" ? "You won: your opponent left." : "You won!"
           } else {
             message = `Winner: ${winner_username ?? `user ${winner_id}`}`
           }
@@ -168,6 +184,15 @@ export const useBattle = (target: WsTarget, userId: number) => {
             type: "SUBMIT",
             status: winner_id === userId ? { kind: "accepted", message } : { kind: "error", message },
           })
+          break
+        }
+        case "rating_changes": {
+          if (event.data.rated) dispatch({ type: "RATINGS", rows: event.data.players })
+          break
+        }
+        case "match_cancelled": {
+          dispatch({ type: "CANCELLED", reason: event.data.reason })
+          addLog("The match was cancelled: an opponent did not show up. Your rating did not change.", "system")
           break
         }
         case "execution_result": {
@@ -185,12 +210,14 @@ export const useBattle = (target: WsTarget, userId: number) => {
         }
         case "user_joined": {
           if (event.data.user_id !== userId) {
+            dispatch({ type: "OPPONENT", left: null })
             addLog(`${event.data.username} joined as ${event.data.role}.`, "system")
           }
           break
         }
         case "user_left": {
           if (event.data.user_id !== userId) {
+            dispatch({ type: "OPPONENT", left: event.data.username })
             addLog(`${event.data.username} left.`, "info")
           }
           break

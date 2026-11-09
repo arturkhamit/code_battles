@@ -1,0 +1,72 @@
+import type { HistoryPoint, LeagueKey, MatchResult } from "../types/rating"
+
+const MINUS = "−"
+
+/** +22, −18, ±0: the sign is always there, colour is only a second signal. */
+export const formatDelta = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `${MINUS}${Math.abs(n)}` : "±0")
+
+export const deltaTone = (n: number) => (n > 0 ? "text-win" : n < 0 ? "text-loss" : "text-sub")
+
+/** wins/games as a percentage; computed here so it does not depend on the API sending a fraction or a percent. */
+export const winRate = (wins: number, games: number) => (games > 0 ? `${Math.round((wins / games) * 100)}%` : "—")
+
+/** Where each league starts (the API owns the names; Bronze has no floor, 800 is the visual start). */
+const LEAGUE_FLOOR: Record<LeagueKey, number> = { bronze: 800, silver: 1100, gold: 1400, platinum: 1700, diamond: 2000, master: 2300 }
+
+/** 0..1 of the way from the start of the current league to the next one. */
+export const leagueProgress = (rating: number, league: LeagueKey, nextAt: number) => {
+  const floor = LEAGUE_FLOOR[league] ?? nextAt - 300
+  return Math.min(1, Math.max(0, (rating - floor) / Math.max(1, nextAt - floor)))
+}
+
+export const formatDate = (iso: string | null | undefined) => {
+  const d = iso ? new Date(iso) : null
+  return d && !Number.isNaN(d.getTime()) ? d.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) : "—"
+}
+
+export const resultLabel: Record<MatchResult, string> = { win: "Win", loss: "Loss", draw: "Draw", left: "Left" }
+
+export const ordinal = (n: number) => {
+  const r = n % 100
+  if (r >= 11 && r <= 13) return `${n}th`
+  return `${n}${{ 1: "st", 2: "nd", 3: "rd" }[n % 10] ?? "th"}`
+}
+
+export type ChartGeometry = {
+  /** polyline points in a 0..100 box */
+  line: string
+  area: string
+  /** the last point, in percent of the box */
+  last: { x: number; y: number }
+  min: number
+  max: number
+  from: number
+  to: number
+  peak: number
+}
+
+/** Pure geometry of the rating chart: x is the match number, y the rating on a padded scale. Null without points. */
+export const chartGeometry = (points: Pick<HistoryPoint, "rating">[]): ChartGeometry | null => {
+  if (points.length === 0) return null
+  const ratings = points.map((p) => p.rating)
+  const lo = Math.min(...ratings)
+  const hi = Math.max(...ratings)
+  const pad = Math.max(10, Math.round((hi - lo) * 0.1))
+  const min = Math.floor((lo - pad) / 10) * 10
+  const max = Math.ceil((hi + pad) / 10) * 10
+  const xs = (i: number) => (points.length === 1 ? 50 : (i / (points.length - 1)) * 100)
+  const ys = (r: number) => 100 - ((r - min) / (max - min)) * 100
+  const coords = ratings.map((r, i) => [xs(i), ys(r)] as const)
+  const line = coords.map(([x, y]) => `${+x.toFixed(2)},${+y.toFixed(2)}`).join(" ")
+  const [lx, ly] = coords[coords.length - 1]
+  return {
+    line,
+    area: `${line} ${+lx.toFixed(2)},100 ${+coords[0][0].toFixed(2)},100`,
+    last: { x: lx, y: ly },
+    min,
+    max,
+    from: ratings[0],
+    to: ratings[ratings.length - 1],
+    peak: hi,
+  }
+}

@@ -1,3 +1,5 @@
+import type { RatingChangeRow } from "./rating"
+
 export type BattlePhase =
   | "connecting"
   | "lobby"
@@ -20,7 +22,7 @@ export type SubmitStatus =
 export type BattleResult = {
   winnerId: number | null
   winnerName: string | null
-  reason: "solved" | "time_up"
+  reason: "solved" | "time_up" | "forfeit"
 }
 
 // what the lobby header shows, from role_assigned
@@ -51,6 +53,14 @@ export type BattleState = {
   closed: { code: number; message: string } | null
   facts: BattleFacts | null
   result: BattleResult | null
+  // matchmaking battle (role_assigned.ranked)
+  ranked: boolean
+  // match_cancelled: nobody came; the battle is gone
+  cancelled: { reason: string } | null
+  // ranked, active: an opponent left and the server forfeits the battle in 60 s unless they return
+  opponentLeft: string | null
+  // rating_changes of the WS, the first source of the new ratings
+  ratingChanges: RatingChangeRow[] | null
 }
 
 export type ApiErrorState = {
