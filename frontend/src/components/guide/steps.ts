@@ -25,7 +25,7 @@ export const TOURS: Record<TourId, TourStep[]> = {
     },
     {
       title: "How a ranked battle is won",
-      body: "Everyone solves the same task, and the first to submit a solution that passes all the tests wins. If you leave a running battle and do not come back within 60 seconds, it counts as a loss.",
+      body: "Everyone solves the same task, and the first to submit a solution that passes all the tests wins. In a duel, leaving a running battle for more than 60 seconds loses it; in a free-for-all, leaving puts you last.",
     },
     {
       target: "ranked-recent",
