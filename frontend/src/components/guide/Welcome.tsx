@@ -35,7 +35,7 @@ const SLIDES: { title: string; body: ReactNode }[] = [
     title: "Leaderboard and profile",
     body: (
       <>
-        <p>You get a place on the leaderboard after 3 ranked games. Your profile opens from your name in the top bar.</p>
+        <p>You get a place on the leaderboard after 3 ranked games. Your profile opens from your name in the navigation (the menu on a phone).</p>
         <p className="mt-3">Each tab also shows a short tip the first time you open it.</p>
       </>
     ),
