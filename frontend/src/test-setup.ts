@@ -1,3 +1,4 @@
+import { beforeEach } from "vitest"
 // jsdom lacks these browser APIs; the components under test use them.
 HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) {
   this.setAttribute("open", "")
@@ -15,3 +16,6 @@ globalThis.IntersectionObserver ??= class {
     return []
   }
 } as unknown as typeof IntersectionObserver
+Element.prototype.scrollIntoView ??= function () {}
+// the first-visit guides are off for every test; the ones that test them switch them on
+beforeEach(() => localStorage.setItem("cb:guide:off", "1"))
