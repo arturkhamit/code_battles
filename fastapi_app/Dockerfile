@@ -29,4 +29,4 @@ HEALTHCHECK --interval=15s --timeout=4s --start-period=15s --retries=3 \
     CMD ["python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
 # Behind the web proxy: trust X-Forwarded-* from it. 262144 = WS message cap (256 KiB).
 # --workers 1 explicit: uvicorn would otherwise read WEB_CONCURRENCY from the shared .env
-CMD ["uvicorn", "main:app", "--workers", "1", "--host", "0.0.0.0", "--port", "8000","--proxy-headers", "--forwarded-allow-ips=*", "--ws-max-size", "262144", "--timeout-graceful-shutdown", "20"]
+CMD ["uvicorn", "main:app", "--workers", "1", "--host", "0.0.0.0", "--port", "8000","--proxy-headers", "--forwarded-allow-ips=*", "--ws-max-size", "262144", "--timeout-graceful-shutdown", "20", "--timeout-keep-alive", "125"]
