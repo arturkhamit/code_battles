@@ -45,6 +45,7 @@ def _profile_payload(user, profile) -> dict:
         **selectors.stats(user.username, profile, selectors.own_rank(profile)),
         "avatar": (profile.avatar if profile else "") or "",
         "member_since": user.account_created,
+        "next_league": leagues.next_league((profile.rating if profile else None) or config.START),
     }
 
 
@@ -133,11 +134,9 @@ class PlayerView(PublicReadView):
     def get(self, request, username):
         user = _user_or_404(username)
         profile = Profile.objects.filter(user=user).first()
-        rating = (profile.rating if profile else None) or config.START
         return Response(
             {
                 **_profile_payload(user, profile),
-                "next_league": leagues.next_league(rating),
                 **recent_form(user),
             }
         )

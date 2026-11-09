@@ -136,6 +136,8 @@ def test_me_needs_a_login(api, table):
     api.force_authenticate(users["ann"])
     body = api.get("/api/ratings/me/").json()
     assert body["username"] == "ann" and body["rating"] == 1500
+    # the Ranked page draws the league progress from /me: without it every player read "Top league reached."
+    assert body["next_league"] == {"key": "platinum", "label": "Platinum", "at": 1700}
 
 
 # --- history, matches, result -----------------------------------------------
