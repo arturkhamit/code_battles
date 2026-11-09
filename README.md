@@ -5,7 +5,7 @@ User code runs in sandbox containers started by `runner/` through a socket proxy
 one `compose.yaml`; the only published port is `web` on `127.0.0.1:8010`.
 
 ```
-shared Caddy (server) -> 127.0.0.1:8010 -> web (SPA + routing) -> django:8000   /api/accounts, /api/battles, /admin (SSH tunnel only), /static, /health, /ready
+shared Caddy (server) -> 127.0.0.1:8010 -> web (SPA + routing) -> django:8000   /api/accounts, /api/battles, /api/ratings, /api/matchmaking, /admin (SSH tunnel only), /static, /health, /ready
                                                                 -> fastapi:8000 /api/tasks, /ws
                                           postgres, redis, runner -> docker-proxy -> sandboxes (internal networks)
 ```
@@ -39,6 +39,29 @@ make update-deps  # uv lock --upgrade, npm update, pip-audit
 
 Dependencies: `backend/pyproject.toml` + `uv.lock`, `fastapi_app/pyproject.toml` + `uv.lock`; group `dev`
 for tests, group `dataset` (`uv sync --group dataset`) only for `backend/tests/main.py`, which downloads the dataset.
+
+## Ranked battles, rating, matchmaking (backend)
+
+- Rating is Elo, start 1200, floor 100. K is 40 for the first 10 ranked games, then 24 (16 from 2000).
+  1v1 and free-for-all (3-4 players) use pairwise Elo divided by the number of rivals. A draw counts
+  half (`RATING_DRAW_SCALE`); a player who left a ranked battle loses; the same two players meeting
+  more than twice in 24 h get 0.5, 0.25, then 0 of the points (duels only). Leagues are computed
+  (Bronze <1100, Silver, Gold 1400, Platinum 1700, Diamond 2000, Master 2300).
+- The rating is applied inside the finish callback (`apps/ratings/services.py`). A failed calculation
+  never fails the finish; `make rate-pending` rates what is left (oldest first, safe to repeat).
+  `make manage cmd="void_rating <battle_id>"` takes one battle's rating back (later battles are not recalculated).
+- Ranked battles are made by matchmaking only (`POST /api/battles/create/` with `ranked: true` is 400)
+  and only their players can join. Queue = Redis (`mm:*` keys); the client polls
+  `GET /api/matchmaking/queue/` every ~2 s, which also runs the matchmaker (`tick()`, one run a second).
+  Duel window is +-100 rating, +50 every 5 s, unlimited after 45 s; search times out after 120 s.
+  FFA starts with 4 players, or 3 after 20 s.
+- API: `/api/ratings/leaderboard/` and `/api/ratings/players/<username>/{,history/,matches/}` are public
+  (throttled per IP), `/api/ratings/me/`, `/api/ratings/battles/<id>/result/` and `/api/matchmaking/queue/`
+  need a login. For FastAPI: `GET /internal/battles/<id>/state/` and `ranked` in the join answer.
+- Constants are Django settings with defaults, no environment needed: `RATING_*` in `apps/ratings/config.py`,
+  `MM_*` in `apps/matchmaking/config.py` (window, timeouts, FFA wait, task difficulty offset, 30 min duration).
+- Migrations are additive (new columns with defaults, one table, indexes); profiles still at 1000 become 1200.
+  After the code is rolled back the schema stays valid for the old image.
 
 ## Deploy, rollback
 

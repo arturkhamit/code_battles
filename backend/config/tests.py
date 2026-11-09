@@ -26,6 +26,7 @@ from rest_framework.views import APIView
 
 from apps.accounts.models import Profile
 from apps.battles.models import Battle, Participant
+from apps.ratings.models import RatingChange
 from apps.submissions.models import Submission
 from apps.tasks.models import Task
 from config.exceptions import ConflictError, ForbiddenError
@@ -408,6 +409,10 @@ def sample_rows(user):
         "battles/battle": battle,
         "battles/participant": Participant.objects.create(battle=battle, user=user),
         "accounts/profile": Profile.objects.create(user=user),
+        "ratings/ratingchange": RatingChange.objects.create(
+            battle=battle, user=user, place=1, outcome="win", rating_before=1200,
+            rating_after=1220, delta=20, k_factor=40, games_before=0,
+        ),
         "submissions/submission": Submission.objects.create(
             battle=battle, user=user, code="print(1)", status="success"
         ),
@@ -426,6 +431,7 @@ def sample_rows(user):
         ("battles/participant", {"q": "player_one"}, b"waiting"),
         ("battles/participant", {"status__exact": "waiting", "role__exact": "player"}, b"waiting"),
         ("accounts/profile", {"q": "player.one@example.com"}, b"1200"),
+        ("ratings/ratingchange", {"q": "player_one", "outcome__exact": "win"}, b"1220"),
         ("submissions/submission", {"q": "player_one", "status__exact": "success"}, b"success"),
     ],
 )
@@ -438,7 +444,10 @@ def test_admin_changelists_list_search_and_filter(admin_client, sample_rows, mod
 @pytest.mark.django_db
 @pytest.mark.parametrize(
     "model",
-    ["tasks/task", "battles/battle", "battles/participant", "accounts/profile", "submissions/submission"],
+    [
+        "tasks/task", "battles/battle", "battles/participant", "accounts/profile",
+        "submissions/submission", "ratings/ratingchange",
+    ],
 )
 def test_admin_change_pages_open(admin_client, sample_rows, model):
     pk = sample_rows[model].pk
