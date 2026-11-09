@@ -425,7 +425,7 @@ def sample_rows(user):
         ("battles/battle", {"status__exact": "pending", "type__exact": "1v1"}, b"pending"),
         ("battles/participant", {"q": "player_one"}, b"waiting"),
         ("battles/participant", {"status__exact": "waiting", "role__exact": "player"}, b"waiting"),
-        ("accounts/profile", {"q": "player.one@example.com"}, b"1000"),
+        ("accounts/profile", {"q": "player.one@example.com"}, b"1200"),
         ("submissions/submission", {"q": "player_one", "status__exact": "success"}, b"success"),
     ],
 )

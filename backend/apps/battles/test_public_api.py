@@ -118,12 +118,16 @@ def test_create_rejects_an_unknown_type(api, user, task, kind):
     assert "type" in response.json()
 
 
-def test_create_takes_private_and_ranked_flags(api, user, task):
+def test_create_takes_the_private_flag_and_refuses_ranked(api, user, task):
     plain = create(api, user).json()
-    flagged = create(api, user, is_private=True, ranked=True).json()
+    flagged = create(api, user, is_private=True).json()
 
     assert (plain["is_private"], plain["ranked"]) == (False, False)
-    assert (flagged["is_private"], flagged["ranked"]) == (True, True)
+    assert (flagged["is_private"], flagged["ranked"]) == (True, False)
+    ranked = create(api, user, ranked=True)  # ranked battles come from matchmaking only
+    assert ranked.status_code == 400
+    assert "ranked" in ranked.json()
+    assert Battle.objects.count() == 2
     for field in ("is_private", "ranked"):
         for bad in (None, "maybe", [], {}):
             assert create(api, user, **{field: bad}).status_code == 400, (field, bad)

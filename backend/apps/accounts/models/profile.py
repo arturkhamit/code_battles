@@ -9,12 +9,20 @@ class Profile(models.Model):
         related_name="profile",
     )
     avatar = models.URLField(blank=True)
-    rating = models.IntegerField(null=True, default=1000)
+    # Live Elo rating (apps.ratings). NULL is read as the start rating (1200).
+    rating = models.IntegerField(null=True, default=1200)
     preferred_language = models.CharField(null=True, blank=True)
+    # ranked stats; a left battle counts as a loss
+    ranked_games = models.PositiveIntegerField(default=0)
+    ranked_wins = models.PositiveIntegerField(default=0)
+    ranked_draws = models.PositiveIntegerField(default=0)
+    ranked_losses = models.PositiveIntegerField(default=0)
+    peak_rating = models.IntegerField(default=1200)
 
     class Meta:
         verbose_name = "Profile"
         verbose_name_plural = "Profiles"
+        indexes = [models.Index(fields=["-rating", "id"], name="profile_rating_idx")]
 
     def __str__(self):
         return f"id -- {self.pk}\nuser -- {self.user}"

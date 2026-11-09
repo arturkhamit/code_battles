@@ -1,12 +1,16 @@
 # ruff: noqa: S101, S106
-"""Migrations 0017/0018 on a database that already holds duplicates: only the surplus goes."""
+"""Migrations 0017/0018 on a database that already holds duplicates: only the surplus goes.
+And the stage 3 migrations on a database that already holds profiles and battles."""
 
 import pytest
 from django.db import IntegrityError, connection, transaction
 from django.db.migrations.executor import MigrationExecutor
 
 BEFORE = [("battles", "0016_alter_battle_type")]
-AFTER = [("battles", "0018_open_lobbies_unique_participants")]
+
+
+def latest():
+    return MigrationExecutor(connection).loader.graph.leaf_nodes()
 
 
 def migrate(targets):
@@ -43,7 +47,7 @@ def test_duplicates_are_removed_before_the_unique_constraints_arrive():
         later_player = row(b3, u2, "player")  # the player is younger but still wins
         assert Participant.objects.count() == 8
 
-        migrate(AFTER)
+        migrate(latest())  # 0017/0018 and everything after
 
         from apps.battles.models import Battle as NewBattle  # noqa: PLC0415
         from apps.battles.models import Participant as NewParticipant  # noqa: PLC0415
@@ -68,5 +72,51 @@ def test_duplicates_are_removed_before_the_unique_constraints_arrive():
         with pytest.raises(IntegrityError), transaction.atomic():
             NewBattle.objects.create(creator_id=u1.pk, task=1, max_participants=2, invite_code="ok")
     finally:
-        latest = MigrationExecutor(connection).loader.graph.leaf_nodes()
-        migrate(latest)
+        migrate(latest())
+
+
+@pytest.mark.django_db(transaction=True)
+def test_stage3_migrations_keep_the_data_and_move_the_default_rating_to_1200():
+    """Additive columns (ranked stats, rated_at, left_at) and the 1000 -> 1200 data step."""
+    before = [
+        ("accounts", "0008_profile_avatar_blank_user_last_login"),
+        ("battles", "0018_open_lobbies_unique_participants"),
+        ("ratings", "0001_initial"),
+    ]
+    old = migrate(before)
+    try:
+        User, Profile, Battle, Participant = (
+            old.get_model(app, model)
+            for app, model in (
+                ("accounts", "User"), ("accounts", "Profile"),
+                ("battles", "Battle"), ("battles", "Participant"),
+            )
+        )  # fmt: skip
+        users = [
+            User.objects.create(username=f"m{i}", email=f"m{i}@example.com", password="x")
+            for i in range(4)
+        ]
+        for user, rating in zip(users, (1000, None, 1337, 1000), strict=True):
+            Profile.objects.create(user=user, rating=rating, avatar="http://a/b.png")
+        battle = Battle.objects.create(creator=users[0], task=1, max_participants=2, ranked=False)
+        Participant.objects.create(battle=battle, user=users[0], status="disconnected")
+
+        migrate(latest())
+
+        from apps.accounts.models import Profile as NewProfile  # noqa: PLC0415
+        from apps.battles.models import Battle as NewBattle  # noqa: PLC0415
+        from apps.battles.models import Participant as NewParticipant  # noqa: PLC0415
+
+        profiles = {p.user_id: p for p in NewProfile.objects.all()}
+        assert [profiles[u.pk].rating for u in users] == [1200, 1200, 1337, 1200]
+        assert all(p.avatar == "http://a/b.png" for p in profiles.values())
+        assert all(
+            (p.ranked_games, p.ranked_wins, p.ranked_draws, p.ranked_losses, p.peak_rating)
+            == (0, 0, 0, 0, 1200)
+            for p in profiles.values()
+        )
+        assert NewBattle.objects.get(pk=battle.pk).rated_at is None
+        row = NewParticipant.objects.get(battle_id=battle.pk)
+        assert (row.status, row.left_at) == ("disconnected", None)
+    finally:
+        migrate(latest())

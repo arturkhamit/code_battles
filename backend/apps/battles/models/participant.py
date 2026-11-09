@@ -31,6 +31,9 @@ class Participant(models.Model):
         default=Status.WAITING,
     )
     score = models.IntegerField(default=0)
+    # Set when the user left a running battle, cleared on return. Unlike `status` it survives
+    # finish_battle, so the rating knows who left.
+    left_at = models.DateTimeField(blank=True, null=True)
 
     class Meta:
         verbose_name = "Participant"

@@ -7,7 +7,7 @@ import redis
 from django.core.cache.backends.redis import RedisCache
 from infrastructure.messaging import battle_events
 
-from apps.battles.models import Battle
+from apps.battles.models import Battle, Participant
 from apps.battles.throttles import BattleCreateThrottle, InviteLookupThrottle
 from apps.tasks.models import Task
 
@@ -38,6 +38,16 @@ def make_battle(task, make_user):
         return Battle.objects.create(creator=creator or make_user(), **fields)
 
     return make
+
+
+@pytest.fixture
+def ranked(make_battle, make_user):
+    """A ranked pending duel with both players already seated (as matchmaking leaves it)."""
+    a, b = make_user(), make_user()
+    battle = make_battle(creator=a, ranked=True, is_private=True)
+    for u in (a, b):
+        Participant.objects.create(battle=battle, user=u)
+    return battle, a, b
 
 
 @pytest.fixture(autouse=True)

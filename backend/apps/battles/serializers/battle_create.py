@@ -38,6 +38,11 @@ class BattleCreateSerializer(serializers.ModelSerializer):
         )
         read_only_fields = ("id", "status", "creator", "invite_code", "created_at")
 
+    def validate_ranked(self, value):
+        if value:
+            raise serializers.ValidationError("Ranked battles are created by matchmaking only.")
+        return value
+
     def validate_task(self, value):
         if not Task.objects.filter(pk=value).exists():
             raise serializers.ValidationError(f"Task {value} does not exist.")

@@ -58,9 +58,14 @@ class Battle(models.Model):
         max_length=6, unique=True, default=generate_invite_code
     )
 
+    # Set when the rating of a ranked battle was applied (or the battle was voided). NULL on a
+    # finished ranked battle = not rated yet: finish_battle and `rate_pending_battles` retry.
+    rated_at = models.DateTimeField(blank=True, null=True)
+
     class Meta:
         verbose_name = "Battle"
         verbose_name_plural = "Battles"
+        indexes = [models.Index(fields=["status", "-end_time"], name="battle_status_end_idx")]
 
     def __str__(self):
         return f"id -- {self.pk}\nstart -- {self.start_time}\nproblem -- {self.task}"

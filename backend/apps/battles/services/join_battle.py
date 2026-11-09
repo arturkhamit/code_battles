@@ -54,6 +54,9 @@ def join_battle(*, battle_id, user_id, role=None, invite_code=None) -> JoinResul
 
 
 def _admit(battle, user, role, invite_code) -> Participant:
+    # a ranked battle belongs to the players matchmaking put in it; no invite code opens it
+    if battle.ranked:
+        raise ForbiddenError("This is a ranked battle: only its players can join.")
     # the creator needs no code, and members never get here (a known participant is returned as is)
     if (
         battle.is_private
