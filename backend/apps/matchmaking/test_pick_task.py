@@ -52,9 +52,14 @@ def test_unplayable_tasks_are_never_chosen():
     make_task(4, 950, time_limit={"seconds": 60, "nanos": 0})
     Task.objects.create(id=5, name="big", description="d", cf_rating=950, public_tests=OK_TESTS,
                         memory_limit_bytes=8 * 1024**3)  # fmt: skip
-    assert pt.pick_task([1], [1200]) is None
     make_task(6, 3000)
     assert pt.pick_task([1], [1200]) == 6
+
+
+def test_with_nothing_playable_the_task_with_most_tests_is_the_fallback():
+    make_task(1, 950, input_file="input.txt")
+    make_task(2, 950, input_file="input.txt", public_tests={"input": ["1", "2"], "output": ["1", "2"]})
+    assert pt.pick_task([1], [1200]) == 2
 
 
 def test_an_empty_catalog_gives_none():

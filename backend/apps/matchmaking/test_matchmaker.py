@@ -9,6 +9,7 @@ from django.db import connections
 
 from apps.battles.models import Battle, Participant
 from apps.matchmaking import matchmaker, queue, services
+from apps.tasks.models import Task
 
 pytestmark = pytest.mark.django_db
 
@@ -269,6 +270,16 @@ def test_a_catalog_without_playable_tasks_keeps_the_players_waiting(player, cloc
     playable_task.delete()
     assert tick() == []
     assert queue.size("duel") == 2
+
+
+def test_a_catalog_without_playable_tasks_still_gets_a_battle_with_a_fallback_task(
+    player, clock, tick, playable_task
+):
+    a, b = player(), player()
+    join(a), join(b)
+    Task.objects.filter(pk=playable_task.pk).update(input_file="input.txt")  # no longer playable
+    (battle_id,) = tick()
+    assert Battle.objects.get(pk=battle_id).task == playable_task.pk
 
 
 def test_a_player_who_cancelled_between_load_and_capture_stays_out(player, clock, mm_redis, monkeypatch):

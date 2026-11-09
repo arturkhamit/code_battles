@@ -1,5 +1,6 @@
 """Choose the task of a ranked battle from the average rating of its players."""
 
+import logging
 from statistics import mean
 
 from django.db.models import Q
@@ -7,6 +8,8 @@ from django.db.models import Q
 from apps.battles.models import Battle
 from apps.matchmaking import config
 from apps.tasks.models import Task
+
+logger = logging.getLogger(__name__)
 
 
 def playable() -> Q:
@@ -30,11 +33,12 @@ def label_for(target: int) -> str:
 
 
 def pick_task(user_ids, ratings) -> int | None:
-    """Id of a task (only the id: tests weigh megabytes), None if the catalog has none.
+    """Id of a task (only the id: tests weigh megabytes), None only if the catalog has no task at all.
 
     Wider and wider: target +-150, +-300, the difficulty label, any playable task. A task one of
     the players already played in a ranked battle is skipped while there is any other; if all
-    were played, the closest one is repeated.
+    were played, the closest one is repeated. With no playable task at all, any task (the one with
+    most public tests) is better than keeping the players in the queue.
     """
     target = target_difficulty(ratings)
     base = Task.objects.filter(playable())
@@ -54,4 +58,7 @@ def pick_task(user_ids, ratings) -> int | None:
             found = stage.exclude(id__in=skip).order_by("?").values_list("id", flat=True)[:1]
             if found:
                 return found[0]
-    return None
+    fallback = Task.objects.order_by("-public_tests_count", "id").values_list("id", flat=True).first()
+    if fallback is not None:
+        logger.error("No playable task in the catalog, ranked battle gets task %d", fallback)
+    return fallback
