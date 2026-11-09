@@ -2,6 +2,7 @@ import logging
 
 from django.core.exceptions import ValidationError
 from django.db import transaction
+from django.utils import timezone
 from infrastructure.messaging.battle_events import notify_battle_leaved
 
 from apps.battles.models import Battle, Participant
@@ -30,7 +31,8 @@ def leave_battle(*, battle_id, user_id) -> Battle:
             participant.delete()
         else:
             participant.status = Participant.Status.DISCONNECTED
-            participant.save(update_fields=["status"])
+            participant.left_at = timezone.now()  # finish_battle overwrites status, this stays
+            participant.save(update_fields=["status", "left_at"])
 
         notify_battle_leaved(battle_id=battle.pk, players_count=players_count(battle))
 

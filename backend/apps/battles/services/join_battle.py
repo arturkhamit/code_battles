@@ -42,7 +42,8 @@ def join_battle(*, battle_id, user_id, role=None, invite_code=None) -> JoinResul
             participant = _admit(battle, user, role, invite_code)
         elif participant.status == Participant.Status.DISCONNECTED:
             participant.status = Participant.Status.PLAYING  # back into the running battle
-            participant.save(update_fields=["status"])
+            participant.left_at = None
+            participant.save(update_fields=["status", "left_at"])
 
         count = players_count(battle)
         notify_battle_joined(battle_id=battle.pk, task_id=battle.task, players_count=count)
