@@ -158,6 +158,18 @@ def test_me_shows_the_queue_and_the_active_battle(as_user, player, running_battl
     assert api.get("/api/ratings/me/").json()["active_battle_id"] == battle.pk
 
 
+def test_me_shows_idle_once_the_matched_battle_is_over(as_user, player, mm_redis):
+    a, b = player(), player()
+    for u in (a, b):
+        as_user(u).post(URL, {"mode": "duel"}, format="json")
+    api = as_user(a)
+    battle_id = api.get(URL).json()["battle_id"]  # the poll runs the matchmaker
+    assert api.get("/api/ratings/me/").json()["queue"]["status"] == "matched"
+    Battle.objects.filter(pk=battle_id).update(status="finished")
+    assert api.get("/api/ratings/me/").json()["queue"] == {"status": "idle", "mode": None}
+    assert queue.get_match(a) is None  # the stale key is gone
+
+
 # --- failures ---------------------------------------------------------------
 
 

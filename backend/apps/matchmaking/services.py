@@ -110,8 +110,8 @@ def _searching(ticket: queue.Ticket, now: int) -> dict:
 
 
 def peek(user_id: int) -> dict:
-    """Status without side effects (no heartbeat, no tick, no database): {status, mode}."""
-    value = queue.get_match(user_id)
+    """Status without heartbeat and tick: {status, mode}. A match whose battle is over is idle."""
+    value = _live_match(user_id)
     if value is not None:
         return {"status": "searching" if value == queue.PLACEHOLDER else "matched", "mode": None}
     ticket = queue.get_ticket(user_id)
