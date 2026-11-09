@@ -30,8 +30,9 @@ export const Tour = ({ steps, onClose }: { steps: TourStep[]; onClose: () => voi
     if (list.length === 0) onClose()
   }, [list, onClose])
 
-  // modal while open; the focus goes back to where it was
-  useEffect(() => {
+  // modal while open; the focus goes back to where it was. A layout effect, so the card has its
+  // size when the first step is placed (a closed dialog has none)
+  useLayoutEffect(() => {
     const dialog = dialogRef.current
     if (!dialog || list.length === 0) return
     const before = document.activeElement as HTMLElement | null
@@ -51,6 +52,7 @@ export const Tour = ({ steps, onClose }: { steps: TourStep[]; onClose: () => voi
     const card = cardRef.current
     if (!hole || !card) return
 
+    let room = 0 // wide: extra page height under a target at the end of the page, so it can scroll up to its place
     const place = () => {
       const vw = document.documentElement.clientWidth
       const vh = window.innerHeight
@@ -70,7 +72,7 @@ export const Tour = ({ steps, onClose }: { steps: TourStep[]; onClose: () => voi
         // the page gets room under the sheet so a target at the end of it can scroll clear
         document.body.style.paddingBottom = onTop ? "" : `${h}px`
       } else {
-        document.body.style.paddingBottom = ""
+        document.body.style.paddingBottom = room ? `${room}px` : ""
         if (r) {
           const below = r.bottom + PAD + GAP
           const above = r.top - PAD - GAP - h
@@ -98,9 +100,28 @@ export const Tour = ({ steps, onClose }: { steps: TourStep[]; onClose: () => voi
 
     place() // the card's height is known: the page can make room before the scroll
     if (target) {
-      const tall = target.getBoundingClientRect().height > window.innerHeight * 0.6
+      const vh = window.innerHeight
+      const h = target.getBoundingClientRect().height
       const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches
-      target.scrollIntoView({ block: tall ? "start" : "center", behavior: calm ? "auto" : "smooth" })
+      const wide = window.matchMedia("(min-width: 640px)").matches
+      // Wide: the target and the card below it are centered as one block when they fit; otherwise
+      // the target goes to the top (its top part stays in view, the card may cover the rest).
+      // Phone: the card is a sheet at the bottom: the target is centered above it when it fits there,
+      // otherwise centered on the screen (or at the top if tall).
+      const ch = card.offsetHeight
+      const block = h + 2 * PAD + GAP + ch
+      const above = vh - ch - h - 2 * (PAD + EDGE) // room left above the sheet
+      const margin = wide ? (block + 2 * EDGE <= vh ? (vh - block) / 2 + PAD : EDGE + PAD) : above >= 0 ? (vh - ch - h) / 2 : h > vh * 0.6 ? 0 : (vh - h) / 2
+      if (wide) {
+        document.body.style.paddingBottom = ""
+        const below = document.documentElement.scrollHeight - window.scrollY - target.getBoundingClientRect().bottom
+        room = Math.max(0, Math.ceil(vh - margin - h - below))
+        document.body.style.paddingBottom = room ? `${room}px` : ""
+      }
+      const before = target.style.scrollMarginTop
+      target.style.scrollMarginTop = `${margin}px` // scrollIntoView keeps this much room above the target
+      target.scrollIntoView({ block: "start", behavior: calm ? "auto" : "smooth" })
+      target.style.scrollMarginTop = before
     }
     place()
     window.addEventListener("resize", place)
