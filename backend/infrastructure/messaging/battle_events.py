@@ -52,3 +52,13 @@ def notify_battle_leaved(battle_id: int, players_count: int):
         battle_id,
         {"event": "lobby_update", "data": {"participants_count": players_count}},
     )
+
+
+def notify_rating_changes(battle_id: int, players: list[dict]):
+    _publish_on_commit(
+        battle_id,
+        {
+            "event": "rating_changes",
+            "data": {"battle_id": battle_id, "rated": True, "players": players},
+        },
+    )

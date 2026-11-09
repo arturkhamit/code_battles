@@ -6,6 +6,7 @@ from django.utils import timezone
 
 from apps.battles.models import Battle, Participant
 from apps.battles.services.common import lock_battle
+from apps.ratings.services import rate_battle
 from config.exceptions import ConflictError
 
 logger = logging.getLogger(__name__)
@@ -24,6 +25,8 @@ def finish_battle(*, battle_id, winner_id) -> Battle:
             if battle.winner_id != winner_id:
                 raise ConflictError("Battle is already finished with another result.")
             logger.info("Battle %d already finished with this result, skipping", battle.pk)
+            if battle.ranked and battle.rated_at is None:
+                rate_battle(battle)  # a rating that failed the first time is retried by the repeat
             return battle
 
         if winner_id is not None and not battle.participants.filter(
@@ -38,6 +41,7 @@ def finish_battle(*, battle_id, winner_id) -> Battle:
         battle.end_time = timezone.now()
         battle.save(update_fields=["winner", "status", "end_time"])
         battle.participants.update(status=Participant.Status.FINISHED)
+        rate_battle(battle)  # ranked only; never raises
 
     logger.info("Battle %d finished. Winner: %s", battle.pk, winner_id)
     return battle
