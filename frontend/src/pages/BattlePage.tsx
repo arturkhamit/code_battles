@@ -9,6 +9,7 @@ import { Badge, type BadgeTone } from "../components/ui/Badge"
 import { Button } from "../components/ui/Button"
 import { Card, type CardVariant } from "../components/ui/Card"
 import { Icon, type IconName } from "../components/ui/Icon"
+import { Timer } from "../components/ui/Timer"
 import { RankedActions, RankedResult } from "../components/rating/RankedResult"
 import { useAuthContext } from "../hooks/auth-context"
 import { useMyRating } from "../hooks/my-rating-context"
@@ -229,9 +230,7 @@ const BattleView = ({ battleId, role, invite, userId, username }: BattleViewProp
         </h1>
         <Badge {...phaseTone[state.phase]}>{phaseLabel}</Badge>
         {state.phase === "active" && (
-          <span className="num inline-flex items-center gap-1.5 font-mono text-lg font-bold text-text" aria-label="Time left" role="timer">
-            {timer.label}
-          </span>
+          <Timer label="Time left" time={timer.label} urgent={timer.remaining !== null && timer.remaining <= 60} />
         )}
         {state.participantsCount !== null && (
           <span className="num inline-flex items-center gap-1 text-xs text-sub">
