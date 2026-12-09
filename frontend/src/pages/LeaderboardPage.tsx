@@ -81,9 +81,10 @@ const Cards = ({ rows, me }: { rows: LeaderboardRow[]; me: string }) => (
       <li key={r.username} data-tour={r.username === me ? "leaderboard-me" : undefined} className={`flex items-center gap-3 rounded-lg px-3 py-2.5 ${r.username === me ? "bg-accent/10 ring-1 ring-accent/40" : "bg-surface-2"}`}>
         <span className="num w-9 shrink-0 text-sm text-sub">#{r.rank}</span>
         <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-2">
-            <PlayerLink username={r.username} className="min-w-0 truncate" />
-            {r.username === me && <span className="text-xs text-sub">(you)</span>}
+          {/* a name identifies the player: it wraps, never truncates; the highlighted card already says "you" */}
+          <div className="[overflow-wrap:anywhere]">
+            <PlayerLink username={r.username} />
+            {r.username === me && <span className="sr-only"> (you)</span>}
           </div>
           <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
             <LeagueBadge league={r.league} />
