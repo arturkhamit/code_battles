@@ -1,6 +1,9 @@
 @import "tailwindcss";
 
 @theme {
+  /* UI text in Inter (optical sizes: tighter display cuts for big headings), code and figures in JetBrains Mono */
+  --font-sans: "Inter Variable", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
   --color-bg: #121520;
   /* secondary text: #8a91ad is 5.3:1 on sub-alt and 5.8:1 on bg (the old #676e8a was 3.5:1) */
   --color-sub: #8a91ad;
@@ -23,24 +26,47 @@
   --color-draw: var(--color-yellow);
 }
 
-@font-face {
-  font-family: "JetBrains Mono";
-  font-style: normal;
-  font-weight: 400 700;
-  font-display: swap;
-  src: local("JetBrains Mono"), local("JetBrainsMono-Regular");
-}
-
 :root {
   color-scheme: dark;
   -webkit-tap-highlight-color: transparent;
 }
 
 body {
-  font-family: "Segoe UI", system-ui, Tahoma, Geneva, Verdana, sans-serif;
+  font-family: var(--font-sans);
   background: var(--color-bg);
   color: var(--color-text);
   text-size-adjust: 100%;
+  /* light text on a dark ground looks bolder with subpixel AA; greyscale keeps weights true (macOS) */
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-optical-sizing: auto;
+  /* Inter cv05: lowercase l with a tail, so l, I and 1 never look alike in usernames */
+  font-feature-settings: "cv05" 1;
+}
+
+/* big headings set tighter, short lines balanced, running text without orphans */
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+h1 {
+  letter-spacing: -0.015em;
+}
+p,
+li,
+dd {
+  text-wrap: pretty;
+}
+
+/* code is read character by character: no ligatures turning != into one glyph */
+pre,
+code,
+kbd,
+samp,
+.font-mono {
+  font-variant-ligatures: none;
+  font-feature-settings: normal;
 }
 
 ::selection {
