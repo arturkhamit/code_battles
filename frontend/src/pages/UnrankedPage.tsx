@@ -80,15 +80,15 @@ const useChosenItem = (id: number | null) => {
 const ChosenTask = ({ id, chosen, onBrowse, onRead }: { id: number | null; chosen: ReturnType<typeof useChosenItem>; onBrowse: () => void; onRead: () => void }) => {
   if (id === null) {
     return (
-      <button type="button" onClick={onBrowse} className="rounded-lg bg-bg p-4 text-left text-sm text-sub ring-1 ring-card-border ring-inset transition-colors hover:text-text hover:ring-input-border">
+      <button type="button" onClick={onBrowse} className="self-stretch rounded-lg bg-bg p-4 text-left text-sm text-sub ring-1 ring-card-border ring-inset transition-colors hover:text-text hover:ring-input-border">
         No task chosen yet. Browse the catalog or roll a random one.
       </button>
     )
   }
-  if (!chosen) return <Skeleton className="h-28 rounded-lg" />
+  if (!chosen) return <Skeleton className="h-28 self-stretch rounded-lg" />
   if (!chosen.item) return <ErrorState message={chosen.error ?? "The task could not load."} />
   return (
-    <div className="flex flex-col gap-3 rounded-lg bg-surface-2 p-3 sm:p-4" data-testid="chosen-task">
+    <div className="flex flex-col gap-3 self-stretch rounded-lg bg-surface-2 p-3 sm:p-4" data-testid="chosen-task">
       <div className="flex flex-col gap-1.5">
         <TaskCardBody task={chosen.item} />
       </div>
@@ -198,17 +198,16 @@ export const UnrankedPage = () => {
             <FormSection
               title="Task"
               tour="unranked-task"
-              aside={
-                <div className="flex gap-2">
+              hint="Pick one from the catalog or roll a random one."
+            >
+              <div className="flex flex-wrap gap-2">
                   <Button icon="book" onClick={() => openPicker("list")}>
                     Browse
                   </Button>
                   <Button icon="shuffle" loading={rolling} onClick={handleRandom} title={filtered ? undefined : "Picks from any task"} aria-describedby={filtered ? "random-scope" : undefined}>
                     {rolling ? "Rolling…" : "Random task"}
                   </Button>
-                </div>
-              }
-            >
+              </div>
               <ChosenTask id={taskId} chosen={chosen} onBrowse={() => openPicker("list")} onRead={() => openPicker("statement")} />
               {filtered && (
                 <p id="random-scope" className="text-xs text-sub">
@@ -250,6 +249,7 @@ export const UnrankedPage = () => {
             <div data-tour="unranked-rules" className="flex flex-col gap-6 border-t border-card-border pt-6">
             <FormSection
               title="Battle type"
+              hint={TYPE_HINT[battleType]}
               render={(headingId) => (
                 <>
                   <Segmented
@@ -261,8 +261,8 @@ export const UnrankedPage = () => {
                       { value: "1v1", label: "1v1 duel" },
                       { value: "group", label: "Group" },
                     ]}
+                    fit
                   />
-                  <p className="text-xs text-sub">{TYPE_HINT[battleType]}</p>
                   {battleType === "group" && (
                     <div className="flex flex-col gap-1.5">
                       <span className="text-sm font-medium text-text">Players at most</span>
@@ -280,10 +280,12 @@ export const UnrankedPage = () => {
 
             <FormSection
               title="Duration"
-              aside={<span className="text-xs text-sub">minutes</span>}
+              hint="In minutes. The battle ends when time runs out."
               render={(headingId) => (
                 <>
+                  <div className="flex w-full flex-wrap items-center gap-3 sm:w-auto">
                   <Segmented
+                    fit
                     name="duration"
                     labelledBy={headingId}
                     value={custom ? "custom" : duration}
@@ -304,10 +306,11 @@ export const UnrankedPage = () => {
                       value={duration}
                       onChange={setDuration}
                       options={DURATION_CUSTOM.map((m) => ({ value: String(m), label: `${m} minutes` }))}
-                      className="max-w-48"
+                      className="w-44"
                       {...describedBy("duration", false, fieldErrors.duration)}
                     />
                   )}
+                  </div>
                   {fieldErrors.duration && (
                     <p id="duration-error" className="text-xs font-medium text-error" role="alert">
                       {fieldErrors.duration.join(" ")}
@@ -317,27 +320,26 @@ export const UnrankedPage = () => {
               )}
             />
 
-            <FormSection title="Visibility">
-              <label className="flex cursor-pointer items-center justify-between gap-4">
-                <span>
-                  <span className="flex items-center gap-1.5 text-sm font-medium text-text">
-                    <Icon name="lock" className="h-3.5 w-3.5" />
-                    Private
-                  </span>
-                  <span id="private-help" className="block text-xs text-sub">
-                    Not listed in open lobbies. Only people with the invite link can join.
-                  </span>
-                </span>
+            <FormSection
+              title="Visibility"
+              hint="A private battle is not listed in open lobbies. Only people with the invite link can join."
+              render={(headingId) => (
+              <label className="flex cursor-pointer items-center gap-3">
                 <input
                   type="checkbox"
                   role="switch"
                   checked={isPrivate}
                   onChange={(e) => setIsPrivate(e.target.checked)}
-                  aria-describedby="private-help"
+                  aria-describedby={`${headingId}-hint`}
                   className="relative h-6 w-11 shrink-0 cursor-pointer appearance-none rounded-full bg-surface-3 transition-colors duration-150 before:absolute before:top-1 before:left-1 before:h-4 before:w-4 before:rounded-full before:bg-sub before:transition-transform before:duration-150 checked:bg-main checked:before:translate-x-5 checked:before:bg-bg hover:bg-surface-4 checked:hover:bg-main-hover"
                 />
+                <span className="flex items-center gap-1.5 text-sm font-medium text-text">
+                  <Icon name="lock" className="h-3.5 w-3.5" />
+                  Private
+                </span>
               </label>
-            </FormSection>
+              )}
+            />
             </div>
 
             {error && (otherErrors || !Object.keys(fieldErrors).length) && <ErrorBanner error={error} onDismiss={() => setError(null)} />}
