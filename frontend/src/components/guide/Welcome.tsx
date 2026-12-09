@@ -67,7 +67,7 @@ const Slides = ({ onClose }: { onClose: () => void }) => {
     >
       <div className="flex flex-col gap-5 p-4 pt-5 sm:p-6">
         <div className="flex flex-col gap-3">
-          <h2 id="welcome-title" className="font-mono text-lg font-bold text-text">
+          <h2 id="welcome-title" className="text-lg font-semibold text-text">
             {slide.title}
           </h2>
           <div className="min-h-44 text-sm text-sub">{slide.body}</div>

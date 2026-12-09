@@ -68,7 +68,7 @@ export const TaskPickerDialog = ({ open, initialId, picked: initialItem = null, 
       {open && (
         <div className="flex h-full flex-col">
           <header className="flex items-center justify-between gap-3 border-b border-card-border px-4 py-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
-            <h2 id="picker-title" className="font-mono text-lg font-bold">
+            <h2 id="picker-title" className="text-lg font-semibold">
               Choose a task
             </h2>
             <Button variant="ghost" onClick={onClose} className="px-2" aria-label="Close">

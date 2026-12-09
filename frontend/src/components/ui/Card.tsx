@@ -26,7 +26,7 @@ export const Card = ({ children, variant = "default", className = "", title, asi
   <section className={`flex min-w-0 flex-col overflow-hidden rounded-xl border p-4 sm:p-5 ${variants[variant]} ${className}`} aria-label={ariaLabel ?? title} data-tour={tour}>
     {(title || aside) && (
       <div className="mb-3 flex items-center justify-between gap-3">
-        {title && <h2 className="font-mono text-lg font-bold text-text">{title}</h2>}
+        {title && <h2 className="text-base font-semibold text-text">{title}</h2>}
         {aside}
       </div>
     )}

@@ -183,7 +183,7 @@ export const Tour = ({ steps, onClose }: { steps: TourStep[]; onClose: () => voi
             className="tour-card fixed inset-x-0 bottom-0 flex flex-col gap-4 rounded-t-xl border border-card-border bg-sub-alt p-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-lg shadow-black/40 sm:inset-x-auto sm:bottom-auto sm:w-96 sm:rounded-xl sm:p-5"
           >
             <div aria-live="polite" className="flex flex-col gap-1.5">
-              <h2 id={`${uid}-title`} className="font-mono text-lg font-bold text-text">
+              <h2 id={`${uid}-title`} className="text-lg font-semibold text-text">
                 {step.title}
               </h2>
               <p id={`${uid}-body`} className="text-sm text-sub">
