@@ -11,6 +11,7 @@ import { PageHeader } from "../components/ui/PageHeader"
 import { Select } from "../components/ui/Select"
 import { Skeleton } from "../components/ui/Skeleton"
 import { useAuthContext } from "../hooks/auth-context"
+import { useMyRating } from "../hooks/my-rating-context"
 import { useGuide } from "../hooks/use-guide"
 import { usePageTitle } from "../hooks/use-page-title"
 import type { ApiError } from "../lib/api"
@@ -98,6 +99,7 @@ const Cards = ({ rows, me }: { rows: LeaderboardRow[]; me: string }) => (
 export const LeaderboardPage = () => {
   usePageTitle("Leaderboard")
   const { auth } = useAuthContext()
+  const { me: myRating } = useMyRating()
   const [params, setParams] = useSearchParams()
   const [tick, setTick] = useState(0)
   const [loaded, setLoaded] = useState<Loaded | null>(null)
@@ -186,7 +188,7 @@ export const LeaderboardPage = () => {
           <span className="num text-sm text-sub">{board.me.rank == null ? "—" : `#${board.me.rank}`}</span>
           <Link to={`/players/${encodeURIComponent(me)}`} className="min-w-0 flex-1 truncate font-medium text-text hover:text-accent hover:underline">{me} <span className="text-xs font-normal text-sub">(you)</span></Link>
           <span className="num text-xs text-sub">{board.me.games} games</span>
-          <Rating value={board.me.rating} className="font-mono text-lg font-bold text-text" />
+          <Rating value={board.me.rating} provisional={myRating?.provisional} className="font-mono text-lg font-bold text-text" />
         </aside>
       ) : !board.me && !filtered ? (
         <p data-tour="leaderboard-me" className="text-sm text-sub">You are not on the list yet: <Link to="/ranked" className="text-accent hover:underline">play 3 ranked games</Link>.</p>
