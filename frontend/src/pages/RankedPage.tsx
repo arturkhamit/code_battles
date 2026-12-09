@@ -148,26 +148,6 @@ export const RankedPage = () => {
       ) : (
         <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(20rem,26rem)_1fr]">
           <div className="flex flex-col gap-4">
-            <Card data-tour="ranked-rating" title="Your rating">
-              {!me && !meError && (
-                <div className="flex flex-col gap-3" aria-busy="true" aria-label="Loading your rating">
-                  <Skeleton className="h-10 w-40" />
-                  <Skeleton className="h-2 w-full" />
-                </div>
-              )}
-              {meError && !me && <LoadError error={meError} what="Ranked" onRetry={refresh} />}
-              {me && (
-                <div className="flex flex-col gap-3">
-                  <RatingFigure p={me} />
-                  <LeagueProgress p={me} />
-                  <p className="text-xs text-sub">
-                    {me.provisional ? "Provisional: the number settles after 10 rated games." : `Peak ${me.peak_rating}`}
-                    {me.rank !== null && <span className="num"> · rank #{me.rank}</span>}
-                  </p>
-                </div>
-              )}
-            </Card>
-
             {me?.active_battle_id && !busy && (
               <Card variant="highlight" className="gap-2">
                 <p className="text-sm text-text">You have a battle in progress.</p>
@@ -205,13 +185,33 @@ export const RankedPage = () => {
                     </p>
                   </div>
                   <div>
-                    <Button data-tour="ranked-find" variant="primary" icon="swords" loading={queue.phase === "joining"} onClick={() => queue.join(mode)}>
+                    <Button data-tour="ranked-find" variant="primary" icon="swords" className="w-full min-h-12 text-base" loading={queue.phase === "joining"} onClick={() => queue.join(mode)}>
                       {queue.phase === "timeout" ? "Search again" : "Find match"}
                     </Button>
                   </div>
                 </div>
               </Card>
             )}
+
+            <Card data-tour="ranked-rating" title="Your rating">
+              {!me && !meError && (
+                <div className="flex flex-col gap-3" aria-busy="true" aria-label="Loading your rating">
+                  <Skeleton className="h-10 w-40" />
+                  <Skeleton className="h-2 w-full" />
+                </div>
+              )}
+              {meError && !me && <LoadError error={meError} what="Ranked" onRetry={refresh} />}
+              {me && (
+                <div className="flex flex-col gap-3">
+                  <RatingFigure p={me} />
+                  <LeagueProgress p={me} />
+                  <p className="text-xs text-sub">
+                    {me.provisional ? "Provisional: the number settles after 10 rated games." : `Peak ${me.peak_rating}`}
+                    {me.rank !== null && <span className="num"> · rank #{me.rank}</span>}
+                  </p>
+                </div>
+              )}
+            </Card>
           </div>
           <RecentMatches username={auth.user.username} />
         </div>

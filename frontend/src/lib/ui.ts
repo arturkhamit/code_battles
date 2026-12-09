@@ -2,7 +2,8 @@
 const control = "inline-flex min-h-10 items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold transition select-none disabled:cursor-not-allowed disabled:opacity-50 pointer-coarse:min-h-11"
 
 const tone = {
-  primary: "bg-main text-bg hover:bg-main-hover",
+  // disabled: a muted fill, not half-transparent green with dark text on it
+  primary: "bg-main text-bg hover:bg-main-hover disabled:bg-surface-2 disabled:text-sub disabled:opacity-100",
   secondary: "border border-input-border bg-input-bg text-text hover:border-sub",
   ghost: "text-sub hover:bg-input-bg hover:text-text",
   danger: "border border-error/40 text-error hover:bg-error/10",

@@ -9,11 +9,6 @@ export type TourId = Exclude<GuideId, "welcome">
 export const TOURS: Record<TourId, TourStep[]> = {
   ranked: [
     {
-      target: "ranked-rating",
-      title: "Your rating",
-      body: "Your Elo rating and league. Everyone starts at 1200, and the bar shows how far you are from the next league.",
-    },
-    {
       target: "ranked-mode",
       title: "Pick a mode",
       body: "Duel is one against one. Free for all puts 3 or 4 players on the same task.",
@@ -26,6 +21,11 @@ export const TOURS: Record<TourId, TourStep[]> = {
     {
       title: "How a ranked battle is won",
       body: "Everyone solves the same task, and the first to submit a solution that passes all the tests wins. In a duel, leaving a running battle for more than 60 seconds loses it; in a free-for-all, leaving puts you last.",
+    },
+    {
+      target: "ranked-rating",
+      title: "Your rating",
+      body: "Your Elo rating and league. Everyone starts at 1200, and the bar shows how far you are from the next league.",
     },
     {
       target: "ranked-recent",
