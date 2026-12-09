@@ -92,14 +92,9 @@ const ChosenTask = ({ id, chosen, onBrowse, onRead }: { id: number | null; chose
       <div className="flex flex-col gap-1.5">
         <TaskCardBody task={chosen.item} />
       </div>
-      <div className="flex flex-wrap gap-2">
-        <Button size="sm" icon="eye" onClick={onRead}>
-          Read statement
-        </Button>
-        <Button size="sm" variant="ghost" onClick={onBrowse}>
-          Change task
-        </Button>
-      </div>
+      <Button size="sm" icon="eye" onClick={onRead} className="self-start">
+        Read statement
+      </Button>
     </div>
   )
 }
