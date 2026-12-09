@@ -12,7 +12,7 @@ type StepperProps = {
 }
 
 const stepBtn =
-  "flex w-11 items-center justify-center text-sub transition-colors duration-150 hover:bg-surface-2 hover:text-text disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent pointer-coarse:w-12"
+  "flex w-11 items-center justify-center text-sub transition-colors duration-150 hover:bg-surface-3 hover:text-text disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent pointer-coarse:w-12"
 
 /** A small whole-number counter: - value +, with Arrow, Home and End keys on the value like a spinbutton. */
 export const Stepper = ({ value, min, max, onChange, label, unit }: StepperProps) => {
@@ -24,7 +24,7 @@ export const Stepper = ({ value, min, max, onChange, label, unit }: StepperProps
     set(next)
   }
   return (
-    <div role="group" aria-label={label} className="inline-flex min-h-10 items-stretch self-start divide-x divide-input-border overflow-hidden rounded-lg border border-input-border bg-input-bg pointer-coarse:min-h-11">
+    <div role="group" aria-label={label} className="inline-flex min-h-10 items-stretch self-start overflow-hidden rounded-lg bg-bg ring-1 ring-card-border ring-inset pointer-coarse:min-h-11">
       <button type="button" onClick={() => set(value - 1)} disabled={value <= min} className={stepBtn} aria-label={`Fewer ${label}`}>
         <Icon name="minus" />
       </button>

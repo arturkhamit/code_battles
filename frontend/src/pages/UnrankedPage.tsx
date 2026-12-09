@@ -80,7 +80,7 @@ const useChosenItem = (id: number | null) => {
 const ChosenTask = ({ id, chosen, onBrowse, onRead }: { id: number | null; chosen: ReturnType<typeof useChosenItem>; onBrowse: () => void; onRead: () => void }) => {
   if (id === null) {
     return (
-      <button type="button" onClick={onBrowse} className="rounded-lg border border-dashed border-input-border p-4 text-left text-sm text-sub transition-colors hover:border-sub hover:text-text">
+      <button type="button" onClick={onBrowse} className="rounded-lg bg-bg p-4 text-left text-sm text-sub ring-1 ring-card-border ring-inset transition-colors hover:text-text hover:ring-input-border">
         No task chosen yet. Browse the catalog or roll a random one.
       </button>
     )
@@ -334,7 +334,7 @@ export const UnrankedPage = () => {
                   checked={isPrivate}
                   onChange={(e) => setIsPrivate(e.target.checked)}
                   aria-describedby="private-help"
-                  className="relative h-6 w-11 shrink-0 cursor-pointer appearance-none rounded-full border border-input-border bg-input-bg transition-colors duration-150 before:absolute before:top-0.5 before:left-0.5 before:h-4 before:w-4 before:rounded-full before:bg-sub before:transition-transform before:duration-150 checked:border-accent checked:bg-accent/30 checked:before:translate-x-5 checked:before:bg-accent hover:border-sub"
+                  className="relative h-6 w-11 shrink-0 cursor-pointer appearance-none rounded-full bg-surface-3 transition-colors duration-150 before:absolute before:top-1 before:left-1 before:h-4 before:w-4 before:rounded-full before:bg-sub before:transition-transform before:duration-150 checked:bg-main checked:before:translate-x-5 checked:before:bg-bg hover:bg-surface-4 checked:hover:bg-main-hover"
                 />
               </label>
             </FormSection>

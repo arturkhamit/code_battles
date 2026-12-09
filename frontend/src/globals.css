@@ -21,6 +21,9 @@
   --color-yellow: #f9e2af;
   /* raised rows inside a card (list items, stat tiles) */
   --color-surface-2: #20261f;
+  /* filled controls: a secondary button, the selected option of a segmented track; -4 is their hover */
+  --color-surface-3: #29312a;
+  --color-surface-4: #343e35;
   /* meaning, not decoration: a rating going up is main, going down is error, always with a sign or icon */
   --color-warn: var(--color-yellow);
   --color-win: var(--color-main);
