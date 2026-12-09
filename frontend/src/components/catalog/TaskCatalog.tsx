@@ -74,7 +74,6 @@ export const TaskCatalog = ({ selectedId, onSelect, onFirstPage }: Props) => {
         {current && !current.error && current.items.length === 0 && (
           <li>
             <EmptyState
-              icon="search"
               title="No problem matches these filters."
               action={filtered && <Button onClick={resetFilters}>Reset filters</Button>}
             >

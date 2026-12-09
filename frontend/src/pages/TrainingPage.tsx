@@ -123,7 +123,7 @@ export const TrainingPage = () => {
             All problems
           </Button>
           {selectedId === null && !error ? (
-            <EmptyState icon="book" title="Choose a problem from the list." />
+            <EmptyState title="Choose a problem from the list." />
           ) : (
             <TaskPanel
               task={task}

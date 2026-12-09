@@ -41,9 +41,9 @@ const useRemote = <T,>(load: () => Promise<{ ok: true; data: T } | { ok: false; 
 }
 
 const Stat = ({ label, children }: { label: string; children: React.ReactNode }) => (
-  <div className="min-w-0 rounded-lg bg-surface-2 px-3 py-2.5">
+  <div className="min-w-0">
     <dt className="text-xs text-sub">{label}</dt>
-    <dd className="num mt-0.5 text-lg font-semibold text-text">{children}</dd>
+    <dd className="num mt-0.5 font-mono text-2xl font-bold text-text">{children}</dd>
   </div>
 )
 
@@ -72,13 +72,13 @@ const Header = ({ p }: { p: PlayerProfile }) => (
 
 const Stats = ({ p }: { p: PlayerProfile }) => (
   <Card title="Statistics">
-    <dl className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+    <dl className="grid grid-cols-3 gap-x-6 gap-y-4 sm:grid-cols-5">
       <Stat label="Games">{p.games}</Stat>
       <Stat label="Wins">{p.wins}</Stat>
       <Stat label="Draws">{p.draws}</Stat>
       <Stat label="Losses">{p.losses}</Stat>
       <Stat label="Win rate">{winRate(p.wins, p.games)}</Stat>
-      <div className="col-span-2 min-w-0 rounded-lg bg-surface-2 px-3 py-2.5 sm:col-span-3 lg:col-span-6">
+      <div className="col-span-3 min-w-0 sm:col-span-5">
         <dt className="mb-1.5 text-xs text-sub">Recent form, newest first</dt>
         <dd><FormDots form={p.recent_form ?? []} /></dd>
       </div>
@@ -112,7 +112,7 @@ const Matches = ({ username }: { username: string }) => {
       )}
       {m.value && "error" in m.value && <LoadError error={m.value.error} what="Match history" onRetry={m.retry} />}
       {data && (data.results.length === 0 ? (
-        <EmptyState icon="swords" title="No matches yet">Finished battles of this player show up here.</EmptyState>
+        <EmptyState title="No matches yet">Finished battles of this player show up here.</EmptyState>
       ) : (
         <MatchList matches={data.results as MatchRow[]} own={own} />
       ))}
@@ -146,7 +146,7 @@ export const PlayerPage = () => {
     // a JSON 404 is "no such player"; an HTML 404 is the route missing (the feature is off)
     if (e.status === 404 && !e.isHtml) {
       return (
-        <EmptyState icon="user" title="Player not found" className="max-w-xl">
+        <EmptyState title="Player not found" className="max-w-xl">
           There is no player called <span className="font-mono text-text">{username}</span>.
           <div className="mt-3"><Link to="/leaderboard" className={buttonClass("secondary")}>Open the leaderboard</Link></div>
         </EmptyState>

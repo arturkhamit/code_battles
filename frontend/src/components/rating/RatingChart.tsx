@@ -9,7 +9,7 @@ import { EmptyState } from "../ui/EmptyState"
 export const RatingChart = ({ points }: { points: HistoryPoint[] }) => {
   const g = chartGeometry(points)
   if (!g) {
-    return <EmptyState icon="chart" title="No rated games yet">The chart appears after the first ranked battle.</EmptyState>
+    return <EmptyState title="No rated games yet">The chart appears after the first ranked battle.</EmptyState>
   }
   const games = points.length - 1 // the first point is the starting rating
   const summary =

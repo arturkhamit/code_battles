@@ -162,9 +162,9 @@ export const LeaderboardPage = () => {
         )}
         {error && <LoadError error={error} what="The leaderboard" onRetry={() => setTick((n) => n + 1)} />}
         {!loading && board && (board.results.length === 0 ? (
-          <EmptyState icon="trophy" title={filtered ? "No players match these filters" : "Nobody is on the leaderboard yet"}
+          <EmptyState title={filtered ? "No players match these filters" : "Nobody is on the leaderboard yet"}
             action={filtered ? <Button size="sm" onClick={() => setParams(new URLSearchParams(), { replace: true })}>Clear filters</Button> : <Link to="/ranked" className="text-accent hover:underline">Play the first ranked games</Link>}>
-            {filtered ? "Try another name or league." : "Players show up after 3 ranked games."}
+            {filtered ? "Try another name or league." : "Three ranked games put you on it."}
           </EmptyState>
         ) : (
           <>

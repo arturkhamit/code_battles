@@ -91,7 +91,7 @@ export const TaskPickerDialog = ({ open, initialId, picked: initialItem = null, 
                 All tasks
               </Button>
               {previewId === null ? (
-                <EmptyState icon="book" title="Choose a task to read its statement." />
+                <EmptyState title="Choose a task to read its statement." />
               ) : (
                 <TaskPanel
                   task={current?.task ?? null}

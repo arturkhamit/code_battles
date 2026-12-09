@@ -99,7 +99,7 @@ const RecentMatches = ({ username }: { username: string }) => {
       )}
       {state && "error" in state && <LoadError error={state.error} what="Match history" onRetry={() => { setState(null); setTick((n) => n + 1) }} />}
       {state && "matches" in state && (state.matches.length === 0 ? (
-        <EmptyState icon="swords" title="No ranked matches yet">Find a match and your results will show up here.</EmptyState>
+        <EmptyState title="No ranked matches yet">Find a match and your results will show up here.</EmptyState>
       ) : (
         <MatchList matches={state.matches} own />
       ))}

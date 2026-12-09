@@ -12,16 +12,12 @@ export const LeagueBadge = ({ league }: { league: League }) => (
   </Badge>
 )
 
-/** A rating number; "?" while the first 10 games have not settled it. */
+/** A rating number; "~1200" (about 1200) while the first 10 games have not settled it. */
 export const Rating = ({ value, provisional, className = "" }: { value: number; provisional?: boolean; className?: string }) => (
-  <span className={`num whitespace-nowrap ${className}`}>
+  <span className={`num whitespace-nowrap ${className}`} title={provisional ? "Provisional: fewer than 10 rated games" : undefined}>
+    {provisional && <span aria-hidden="true" className="text-sub">~</span>}
     {value}
-    {provisional && (
-      <>
-        <span aria-hidden="true" title="Provisional: fewer than 10 rated games" className="text-sub">?</span>
-        <span className="sr-only"> (provisional)</span>
-      </>
-    )}
+    {provisional && <span className="sr-only"> (provisional)</span>}
   </span>
 )
 

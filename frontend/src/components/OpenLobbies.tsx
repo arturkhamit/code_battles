@@ -80,7 +80,7 @@ export const OpenLobbies = () => {
         </div>
       )}
       {page?.results.length === 0 && (
-        <EmptyState icon="users" title="No open lobbies right now.">
+        <EmptyState title="No open lobbies right now.">
           Create a battle and share its link.
         </EmptyState>
       )}

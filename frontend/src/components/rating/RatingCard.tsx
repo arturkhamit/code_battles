@@ -18,7 +18,7 @@ export const LeagueProgress = ({ p }: { p: Pick<PlayerProfile, "rating" | "leagu
         aria-valuetext={`${left} points to ${p.next_league.label}`}
         className="h-2 overflow-hidden rounded-full bg-input-bg"
       >
-        <div className="h-full rounded-full bg-accent" style={{ width: `${share * 100}%` }} />
+        <div className="h-full rounded-full bg-main" style={{ width: `${share * 100}%` }} />
       </div>
       <p className="num text-xs text-sub">
         {left} to {p.next_league.label} ({p.next_league.at})
