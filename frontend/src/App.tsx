@@ -37,6 +37,8 @@ export const App = () => (
             <Route path="/ranked" element={<RankedPage />} />
             <Route path="/leaderboard" element={<LeaderboardPage />} />
             <Route path="/players/:username" element={<PlayerPage />} />
+            <Route path="/about" element={<AboutPage />} />
+            <Route path="/security" element={<SecurityPage />} />
 
             <Route element={<AuthGuard />}>
               <Route path="/training" element={<TrainingPage />} />
@@ -44,8 +46,6 @@ export const App = () => (
               <Route path="/battle/:id" element={<BattlePage />} />
               <Route path="/join/:code" element={<JoinPage />} />
               <Route path="/suggestions" element={<SuggestionsPage />} />
-              <Route path="/about" element={<AboutPage />} />
-              <Route path="/security" element={<SecurityPage />} />
             </Route>
           </Route>
 
