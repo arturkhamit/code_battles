@@ -4,26 +4,24 @@
   /* UI text in Inter (optical sizes: tighter display cuts for big headings), code and figures in JetBrains Mono */
   --font-sans: "Inter Variable", "Segoe UI", system-ui, sans-serif;
   --font-mono: "JetBrains Mono Variable", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
-  /* green-tinted charcoal: one family with the brand green, so the app does not read as a stock theme */
-  --color-bg: #101311;
-  /* secondary text: 6.9:1 on bg, 6.4:1 on sub-alt, 5.7:1 on surface-2 */
-  --color-sub: #93a097;
-  --color-sub-alt: #171b18;
+  --color-bg: #121520;
+  /* secondary text: #8a91ad is 5.3:1 on sub-alt and 5.8:1 on bg (the old #676e8a was 3.5:1) */
+  --color-sub: #8a91ad;
+  --color-sub-alt: #1b1e2c;
   --color-text: #fff;
   --color-error: #ef5350;
   --color-main: #4caf50;
   --color-main-hover: #66bb6a;
-  --color-card-border: #262d27;
-  --color-input-bg: #1a1f1b;
-  --color-input-border: #364039;
-  /* focus, links, selection: a light step of the brand green, not a second hue */
-  --color-accent: #8fdc95;
+  --color-card-border: #2a2d3e;
+  --color-input-bg: #1e2233;
+  --color-input-border: #3a3e58;
+  --color-accent: #89b4fa;
   --color-yellow: #f9e2af;
   /* raised rows inside a card (list items, stat tiles) */
-  --color-surface-2: #20261f;
+  --color-surface-2: #232740;
   /* filled controls: a secondary button, the selected option of a segmented track; -4 is their hover */
-  --color-surface-3: #29312a;
-  --color-surface-4: #343e35;
+  --color-surface-3: #2b3050;
+  --color-surface-4: #353b5f;
   /* meaning, not decoration: a rating going up is main, going down is error, always with a sign or icon */
   --color-warn: var(--color-yellow);
   --color-win: var(--color-main);
@@ -130,7 +128,7 @@ a.inline-flex:active {
 }
 
 dialog::backdrop {
-  background: rgb(4 6 5 / 0.72);
+  background: rgb(5 7 12 / 0.7);
 }
 
 /* a dialog is a rare event: a short ease-out entrance, never from scale(0) */
