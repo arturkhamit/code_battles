@@ -1,4 +1,5 @@
 import { Component, type ErrorInfo, type ReactNode } from "react"
+import { btn } from "../lib/ui"
 
 type Props = {
   children: ReactNode
@@ -48,14 +49,14 @@ export class ErrorBoundary extends Component<Props, State> {
               <button
                 type="button"
                 onClick={() => window.location.reload()}
-                className="rounded-lg bg-main px-4 py-2 text-sm font-bold text-bg transition hover:bg-main-hover"
+                className={btn.primary}
               >
                 Reload the page
               </button>
               <button
                 type="button"
                 onClick={this.handleRetry}
-                className="rounded-lg border border-input-border px-4 py-2 text-sm font-medium text-text transition hover:border-sub"
+                className={btn.secondary}
               >
                 Try again
               </button>

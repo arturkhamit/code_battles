@@ -24,7 +24,7 @@ export const Stepper = ({ value, min, max, onChange, label, unit }: StepperProps
     set(next)
   }
   return (
-    <div role="group" aria-label={label} className="inline-flex min-h-10 items-stretch self-start overflow-hidden rounded-lg bg-bg ring-1 ring-card-border ring-inset pointer-coarse:min-h-11">
+    <div role="group" aria-label={label} className="inline-flex min-h-10 items-stretch self-start overflow-hidden rounded-[10px] bg-bg ring-1 ring-card-border ring-inset pointer-coarse:min-h-11">
       <button type="button" onClick={() => set(value - 1)} disabled={value <= min} className={stepBtn} aria-label={`Fewer ${label}`}>
         <Icon name="minus" />
       </button>

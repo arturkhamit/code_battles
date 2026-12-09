@@ -98,7 +98,9 @@ export const Tour = ({ steps, onClose }: { steps: TourStep[]; onClose: () => voi
         box.height = Math.max(0, Math.min(box.top + box.height, max) - clipTop)
         box.top = clipTop
       }
-      Object.assign(hole.style, { top: `${box.top}px`, left: `${box.left}px`, width: `${box.width}px`, height: `${box.height}px` })
+      // concentric corners: the target's own radius plus the gap around it
+      const radius = r && target ? (parseFloat(getComputedStyle(target).borderTopLeftRadius) || 0) + PAD : 8
+      Object.assign(hole.style, { top: `${box.top}px`, left: `${box.left}px`, width: `${box.width}px`, height: `${box.height}px`, borderRadius: `${radius}px` })
     }
 
     place() // the card's height is known: the page can make room before the scroll

@@ -98,7 +98,7 @@ export const TaskPanel = ({ task, item, phase, error, actions }: TaskPanelProps)
         {item && item.cf_tags.length > 0 && (
           <ul className="flex flex-wrap gap-1.5" aria-label="Tags">
             {item.cf_tags.map((tag) => (
-              <li key={tag} className="rounded-md bg-input-bg px-2 py-0.5 text-xs whitespace-nowrap text-sub">
+              <li key={tag} className="rounded bg-input-bg px-2 py-0.5 text-xs whitespace-nowrap text-sub">
                 {tag}
               </li>
             ))}
