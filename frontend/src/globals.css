@@ -175,6 +175,49 @@ dialog.tour[open] {
   animation: tour-in 150ms cubic-bezier(0.23, 1, 0.32, 1);
 }
 
+/* landing: the editor tile opens like a shutter once (the page's one loud move), the name rises line by line,
+   sections rise into place as they enter. Content is visible without script; reduced motion keeps it still. */
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes shutter-open {
+    from {
+      clip-path: inset(0 0 100% 0);
+    }
+  }
+  @keyframes shutter-settle {
+    from {
+      transform: scale(1.12);
+    }
+  }
+  .landing .shutter {
+    animation: shutter-open 1100ms cubic-bezier(0.77, 0, 0.175, 1) 150ms both;
+  }
+  .landing .shutter > * {
+    animation: shutter-settle 1100ms cubic-bezier(0.23, 1, 0.32, 1) 150ms both;
+  }
+  @keyframes line-rise {
+    from {
+      opacity: 0;
+      transform: translateY(28px);
+    }
+  }
+  .landing .enter-line {
+    animation: line-rise 700ms cubic-bezier(0.23, 1, 0.32, 1) both;
+    animation-delay: calc(var(--i, 0) * 90ms + 80ms);
+  }
+  .landing.js-reveal [data-reveal] {
+    opacity: 0;
+    transform: translateY(24px);
+    transition:
+      opacity 600ms cubic-bezier(0.23, 1, 0.32, 1),
+      transform 600ms cubic-bezier(0.23, 1, 0.32, 1);
+    transition-delay: calc(var(--i, 0) * 70ms);
+  }
+  .landing.js-reveal [data-reveal].is-in {
+    opacity: 1;
+    transform: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .tour-card {
     animation: none;

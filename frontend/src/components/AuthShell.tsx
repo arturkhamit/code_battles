@@ -1,13 +1,14 @@
 import { useState, type InputHTMLAttributes, type ReactNode } from "react"
+import { Link } from "react-router-dom"
 import { inputClass } from "../lib/ui"
 import { Icon } from "./ui/Icon"
 
 export const AuthShell = ({ title, subtitle, children, footer }: { title: string; subtitle: string; children: ReactNode; footer: ReactNode }) => (
   <div className="flex min-h-dvh flex-col items-center justify-center gap-6 bg-bg px-4 py-8 pb-[max(2rem,env(safe-area-inset-bottom))]">
-    <div className="flex items-center gap-2">
+    <Link to="/" className="flex items-center gap-2 rounded-lg">
       <Icon name="logo" className="h-7 w-7 text-main" />
       <span className="font-mono text-2xl font-bold text-text">codebattles</span>
-    </div>
+    </Link>
     <main className="w-full max-w-sm rounded-xl border border-card-border bg-sub-alt p-5 sm:p-8">
       <h1 className="text-2xl leading-8 font-semibold text-text">{title}</h1>
       <p className="mt-1 text-sm text-sub">{subtitle}</p>
