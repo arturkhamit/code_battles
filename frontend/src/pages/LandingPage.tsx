@@ -207,7 +207,7 @@ const HowItWorks = () => (
     <h2 id="how-title" data-reveal className="mb-16 max-w-[14ch] text-[clamp(2.75rem,6.4vw,6.5rem)] leading-[0.95] font-semibold tracking-[-0.04em] text-text">
       How a battle goes
     </h2>
-    <ol data-ui className="flex flex-col gap-1.5 lg:flex-row" aria-label="The stages of a ranked battle, sized by how long each takes">
+    <ol data-ui className="grid gap-x-1.5 gap-y-6 md:grid-cols-2 lg:flex lg:flex-row lg:gap-1.5" aria-label="The stages of a ranked battle, sized by how long each takes">
       {STAGES.map((s, i) => (
         <li key={s.what} data-reveal style={{ "--i": i, flexGrow: s.grow } as CSSProperties} className="flex min-w-0 flex-col gap-3 lg:min-w-[12%] lg:basis-0">
           <div className={`${tile} ${s.tone} flex min-h-18 items-start p-5 lg:h-[22vh]`}>
