@@ -14,7 +14,7 @@ const logLevelClass: Record<LogEntry["level"], string> = {
   success: "text-main",
   error: "text-error",
   system: "text-yellow",
-  chat: "text-accent",
+  chat: "text-text",
 }
 
 export const LogPanel = ({ logs, phase, onSendChat }: LogPanelProps) => {
