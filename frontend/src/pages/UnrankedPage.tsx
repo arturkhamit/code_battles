@@ -12,6 +12,7 @@ import { ErrorState } from "../components/ui/ErrorState"
 import { Field } from "../components/ui/Field"
 import { FormSection } from "../components/ui/FormSection"
 import { Icon } from "../components/ui/Icon"
+import { LoadingButton } from "../components/ui/LoadingButton"
 import { PageHeader } from "../components/ui/PageHeader"
 import { Segmented } from "../components/ui/Segmented"
 import { Select } from "../components/ui/Select"
@@ -116,7 +117,6 @@ export const UnrankedPage = () => {
   const [taskError, setTaskError] = useState<string[] | undefined>()
   const [picking, setPicking] = useState(false)
   const [startAt, setStartAt] = useState<"list" | "statement">("list")
-  const [rolling, setRolling] = useState(false)
   const [idOpen, setIdOpen] = useState(false)
   const [joinInput, setJoinInput] = useState("")
   const filtered = activeFilterCount(params) > 0
@@ -133,12 +133,12 @@ export const UnrankedPage = () => {
     update({ task: id ? String(id) : null })
   }
 
+  // throws on failure so the button shows "Try again"; the reason goes under the task
   const handleRandom = async () => {
-    setRolling(true)
     const r = await fetchRandomTask(filterQuery(params))
-    setRolling(false)
-    if (r.ok) chooseTask(r.data.id)
-    else setTaskError([r.error.status === 404 ? "No task matches the catalog filters. Reset them in Browse." : r.error.message])
+    if (r.ok) return chooseTask(r.data.id)
+    setTaskError([r.error.status === 404 ? "No task matches the catalog filters. Reset them in Browse." : r.error.message])
+    throw r.error
   }
 
   const handleCreate = async (e: FormEvent<HTMLFormElement>) => {
@@ -199,9 +199,9 @@ export const UnrankedPage = () => {
                   <Button icon="book" onClick={() => openPicker("list")}>
                     Browse
                   </Button>
-                  <Button icon="shuffle" loading={rolling} onClick={handleRandom} title={filtered ? undefined : "Picks from any task"} aria-describedby={filtered ? "random-scope" : undefined}>
-                    {rolling ? "Rolling…" : "Random task"}
-                  </Button>
+                  <LoadingButton icon="shuffle" onAction={handleRandom} pendingLabel="Rolling…" successLabel="Rolled" title={filtered ? undefined : "Picks from any task"} aria-describedby={filtered ? "random-scope" : undefined}>
+                    Random task
+                  </LoadingButton>
               </div>
               <ChosenTask id={taskId} chosen={chosen} onBrowse={() => openPicker("list")} onRead={() => openPicker("statement")} />
               {filtered && (
