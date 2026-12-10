@@ -155,7 +155,9 @@ export const CodePanel = ({
   const [out, setOutState] = useState<Output>(() => {
     try {
       const v = JSON.parse(read(OUT_KEY) ?? "null") as Partial<Output> | null
-      return { open: v?.open !== false, height: typeof v?.height === "number" && v.height >= MIN_OUT ? v.height : 0 }
+      // a height saved on a taller window is capped, so the output never swallows the editor on load
+      const cap = Math.max(MIN_OUT, Math.round(window.innerHeight * 0.4))
+      return { open: v?.open !== false, height: typeof v?.height === "number" && v.height >= MIN_OUT ? Math.min(v.height, cap) : 0 }
     } catch {
       return { open: true, height: 0 }
     }

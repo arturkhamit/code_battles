@@ -149,6 +149,11 @@ dialog {
     overlay 450ms allow-discrete,
     display 450ms allow-discrete;
 }
+/* while a closed dialog fades out it must not catch clicks */
+dialog:not([open]),
+dialog:not([open])::backdrop {
+  pointer-events: none;
+}
 dialog[open] {
   opacity: 1;
   transform: none;

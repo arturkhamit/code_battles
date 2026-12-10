@@ -112,8 +112,14 @@ export const TrainingPage = () => {
   }
 
   const [catalogW, setCatalogW] = useState(() => {
-    const v = Number(localStorage.getItem(CATALOG_KEY))
-    return Number.isFinite(v) && v >= 0 && v <= CATALOG_MAX && localStorage.getItem(CATALOG_KEY) !== null ? v : CATALOG_MAX
+    let raw: string | null = null
+    try {
+      raw = localStorage.getItem(CATALOG_KEY)
+    } catch {
+      // storage blocked: start from the default width
+    }
+    const v = raw === null || raw.trim() === "" ? NaN : Number(raw)
+    return Number.isFinite(v) && v >= 0 && v <= CATALOG_MAX ? v : CATALOG_MAX
   })
   const catalogFrom = useRef(0)
   /** 0..22rem; a sliver under 48px is no use, so it snaps shut */

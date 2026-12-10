@@ -37,6 +37,7 @@ export const Splitter = ({ orientation, label, valueNow, valueMax = 100, valueTe
       onPointerDown={(e) => {
         if (e.button !== 0) return
         e.preventDefault() // no text selection while dragging
+        e.currentTarget.focus() // preventDefault skips the focus a click gives; keep the arrow keys working
         e.currentTarget.setPointerCapture(e.pointerId)
         from.current = pos(e)
         onStart()
