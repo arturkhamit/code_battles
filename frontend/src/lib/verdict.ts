@@ -19,12 +19,12 @@ export const verdictStatus = (r: ExecutionResult): SubmitStatus => {
       ? ` on ${r.hidden ? "hidden " : ""}test #${r.test_number}`
       : ""
   const stats = [
-    r.total ? `${r.passed ?? 0} of ${r.total} tests passed` : null,
     r.time_ms != null ? `${r.time_ms} ms` : null,
     r.memory_mb != null ? `${r.memory_mb} MB` : null,
   ]
     .filter(Boolean)
     .join(" · ")
-  if (r.is_correct) return { kind: "accepted", message: title, detail: stats || undefined }
-  return { kind: "wrong", message: `${title}${where}`, stats: stats || undefined, detail: r.details || undefined }
+  const tests = r.total ? { passed: r.passed ?? 0, total: r.total } : undefined
+  if (r.is_correct) return { kind: "accepted", message: title, detail: stats || undefined, tests }
+  return { kind: "wrong", message: `${title}${where}`, stats: stats || undefined, detail: r.details || undefined, tests }
 }

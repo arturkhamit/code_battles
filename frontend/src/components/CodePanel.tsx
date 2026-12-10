@@ -4,6 +4,7 @@ import { Button } from "./ui/Button"
 import { Icon } from "./ui/Icon"
 import { Segmented } from "./ui/Segmented"
 import { Splitter } from "./ui/Splitter"
+import { TestsBar } from "./ui/TestsBar"
 
 type CodePanelProps = {
   phase: BattlePhase
@@ -96,12 +97,18 @@ const VerdictPanel = ({ status, isSpectator, idleText, sent }: { status: SubmitS
   let body: ReactNode = isSpectator ? "Spectating: you can watch, not submit." : idleText
   if (!isSpectator && status.kind === "running") {
     tone = "border-yellow/50 bg-yellow/5 text-yellow"
-    body = <JudgingLog sent={sent} />
+    body = (
+      <>
+        <JudgingLog sent={sent} />
+        <div className="mt-3"><TestsBar state="running" /></div>
+      </>
+    )
   } else if (!isSpectator && status.kind === "accepted") {
     tone = "border-main/60 bg-main/10 text-main"
     body = (
       <>
         <span className="font-semibold">{status.message}</span>
+        {status.tests && <div className="mt-2"><TestsBar state="passed" passed={status.tests.passed} total={status.tests.total} /></div>}
         {status.detail && <span className="mt-0.5 block text-xs text-sub">{status.detail}</span>}
       </>
     )
@@ -110,6 +117,7 @@ const VerdictPanel = ({ status, isSpectator, idleText, sent }: { status: SubmitS
     body = (
       <>
         <span className="font-semibold">{status.message}</span>
+        {status.tests && <div className="mt-2"><TestsBar state="failed" passed={status.tests.passed} total={status.tests.total} /></div>}
         {status.stats && <span className="mt-0.5 block text-xs text-sub">{status.stats}</span>}
         {status.detail && (
           <pre className="mt-2 max-h-40 overflow-auto rounded bg-bg p-2 font-mono text-xs whitespace-pre-wrap text-text">

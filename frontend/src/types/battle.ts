@@ -11,12 +11,15 @@ export type BattleType = "1v1" | "group"
 
 export type Language = "python" | "cpp"
 
+/** how many tests passed, when the judge got as far as running them */
+export type Tests = { passed: number; total: number }
+
 export type SubmitStatus =
   | { kind: "none" }
   | { kind: "running" }
-  | { kind: "accepted"; message: string; detail?: string }
-  // stats: "3 of 10 tests passed · 120 ms"; detail: the compiler log or the failed public test
-  | { kind: "wrong"; message: string; stats?: string; detail?: string }
+  | { kind: "accepted"; message: string; detail?: string; tests?: Tests }
+  // stats: "120 ms · 9 MB"; detail: the compiler log or the failed public test
+  | { kind: "wrong"; message: string; stats?: string; detail?: string; tests?: Tests }
   | { kind: "error"; message: string }
 
 export type BattleResult = {
