@@ -163,7 +163,7 @@ export const LeaderboardPage = () => {
         The best players by rating. A player appears after 3 ranked games.
       </PageHeader>
       <Card>
-        <div data-tour="leaderboard-filters" className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-[1fr_12rem]">
+        <div data-tour="leaderboard-filters" className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,24rem)_12rem]">
           <div className="flex flex-col gap-1.5">
             <label htmlFor="lb-search" className="text-sm font-medium text-text">Player</label>
             <DebouncedInput id="lb-search" type="search" value={q} onCommit={(v) => update({ q: v.trim() })} placeholder="Search by username" autoComplete="off" className={inputClass} />
