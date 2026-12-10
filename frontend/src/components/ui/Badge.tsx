@@ -13,9 +13,15 @@ const tones: Record<BadgeTone, string> = {
 }
 
 /** A short status pill. Pair the colour with a word or an icon: colour alone says nothing to everyone. */
-export const Badge = ({ tone = "neutral", icon, children, className = "" }: { tone?: BadgeTone; icon?: IconName; children: ReactNode; className?: string }) => (
-  <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap ${tones[tone]} ${className}`}>
-    {icon && <Icon name={icon} className="h-3.5 w-3.5" />}
+// lg is about 1.4x md: league badges, the one badge people look for
+const sizes = {
+  md: { box: "gap-1 px-2.5 py-0.5 text-xs", icon: "h-3.5 w-3.5" },
+  lg: { box: "gap-1.5 px-3.5 py-1 text-[17px]", icon: "h-5 w-5" },
+}
+
+export const Badge = ({ tone = "neutral", icon, size = "md", children, className = "" }: { tone?: BadgeTone; icon?: IconName; size?: keyof typeof sizes; children: ReactNode; className?: string }) => (
+  <span className={`inline-flex items-center rounded-full font-semibold whitespace-nowrap ${sizes[size].box} ${tones[tone]} ${className}`}>
+    {icon && <Icon name={icon} className={sizes[size].icon} />}
     {children}
   </span>
 )
