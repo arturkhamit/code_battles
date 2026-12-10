@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react"
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom"
 import { CodePanel } from "../components/CodePanel"
 import { ErrorBanner } from "../components/ErrorBanner"
+import { Panes } from "../components/ui/Splitter"
 import { FloatingCard } from "../components/layout/FloatingCard"
 import { LogPanel } from "../components/LogPanel"
 import { TaskPanel } from "../components/TaskPanel"
@@ -222,7 +223,7 @@ const BattleView = ({ battleId, role, invite, userId, username }: BattleViewProp
   }
 
   return (
-    <div className="flex flex-1 flex-col gap-4">
+    <div className="flex flex-1 flex-col gap-4 xl:min-h-0">
       <header className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-card-border bg-sub-alt px-4 py-3">
         <h1 className="text-base font-semibold text-text">
           Battle <span className="num font-mono">#{battleId}</span>
@@ -272,7 +273,7 @@ const BattleView = ({ battleId, role, invite, userId, username }: BattleViewProp
       )}
       {state.error && <ErrorBanner error={state.error} onDismiss={battle.clearError} />}
 
-      <div className="grid flex-1 grid-cols-1 gap-4 lg:grid-cols-[1fr_1.3fr] xl:h-[calc(100dvh-12rem)] xl:min-h-[34rem] xl:flex-none xl:grid-cols-[1fr_1.3fr_18rem]">
+      <Panes id="battle" initial={[32, 46, 22]} min={[18, 30, 14]} labels={["the task", "your solution", "the battle log"]} className="grid flex-1 grid-cols-1 gap-4 lg:grid-cols-[1fr_1.3fr] xl:min-h-[30rem]">
         <FloatingCard aria-label="Task" className="max-h-[70dvh] lg:max-h-none xl:min-h-0">
           <TaskPanel task={taskInfo} phase={state.phase} />
         </FloatingCard>
@@ -296,7 +297,7 @@ const BattleView = ({ battleId, role, invite, userId, username }: BattleViewProp
         <FloatingCard title="Battle log" className="min-h-80 lg:col-span-2 xl:col-span-1 xl:min-h-0">
           <LogPanel logs={state.logs} phase={state.phase} onSendChat={battle.handleChat} />
         </FloatingCard>
-      </div>
+      </Panes>
     </div>
   )
 }

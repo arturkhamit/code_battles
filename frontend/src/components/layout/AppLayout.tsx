@@ -19,6 +19,7 @@ export const Wordmark = () => (
 export const AppLayout = () => {
   const { auth, logout } = useAuthContext()
   const location = useLocation()
+  const workspace = /^\/(battle\/|training)/.test(location.pathname)
   const [menuOpen, setMenuOpen] = useState(false)
   const [menuPath, setMenuPath] = useState(location.pathname)
   if (menuPath !== location.pathname) {
@@ -52,7 +53,7 @@ export const AppLayout = () => {
   }, [menuOpen])
 
   return (
-    <div className="flex min-h-dvh flex-col bg-bg">
+    <div className={`flex min-h-dvh flex-col bg-bg ${workspace ? "xl:h-dvh" : ""}`}>
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:rounded-lg focus:bg-main focus:px-3 focus:py-2 focus:text-bg">
         Skip to content
       </a>
@@ -114,11 +115,12 @@ export const AppLayout = () => {
         )}
       </header>
 
-      <main id="main" className="flex flex-1 flex-col gap-4 px-4 py-4 sm:px-6">
+      <main id="main" className={`flex flex-1 flex-col gap-4 px-4 py-4 sm:px-6 ${workspace ? "xl:min-h-0" : ""}`}>
         <Outlet />
       </main>
 
-      <Footer />
+      {/* the editor screens fill the window; their footer would sit one scroll below it */}
+      {!workspace && <Footer />}
       <Welcome />
     </div>
   )

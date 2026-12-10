@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react"
 import { useNavigate } from "react-router-dom"
 import { CodePanel } from "../components/CodePanel"
 import { TaskCatalog } from "../components/catalog/TaskCatalog"
+import { Panes } from "../components/ui/Splitter"
 import { FloatingCard } from "../components/layout/FloatingCard"
 import { TaskPanel } from "../components/TaskPanel"
 import { HowItWorks } from "../components/guide/HowItWorks"
@@ -107,17 +108,17 @@ export const TrainingPage = () => {
   }
 
   return (
-    <div className="grid flex-1 grid-cols-1 gap-4 lg:grid-cols-[minmax(18rem,22rem)_1fr] xl:h-[calc(100dvh-7rem)] xl:min-h-[36rem] xl:flex-none">
+    <div className="grid flex-1 grid-cols-1 gap-4 lg:grid-cols-[minmax(18rem,22rem)_1fr] xl:min-h-[30rem] xl:grid-rows-[minmax(0,1fr)]">
       <h1 className="sr-only">Training</h1>
       <FloatingCard
         title="Problems"
         aside={<HowItWorks guide={guide} />}
-        className={`min-h-[70dvh] lg:sticky lg:top-4 lg:h-[calc(100dvh-2rem)] lg:min-h-0 xl:static xl:h-auto ${taskId ? "max-lg:hidden" : ""}`}
+        className={`min-h-[70dvh] lg:sticky lg:top-4 lg:h-[calc(100dvh-2rem)] lg:min-h-0 xl:relative xl:top-auto xl:h-auto ${taskId ? "max-lg:hidden" : ""}`}
       >
         <TaskCatalog selectedId={selectedId} onSelect={handleSelect} onFirstPage={setRows} />
       </FloatingCard>
 
-      <div className={`grid min-h-0 min-w-0 grid-cols-1 gap-4 xl:grid-cols-[1fr_1.4fr] ${taskId ? "" : "max-lg:hidden"}`}>
+      <Panes id="training" initial={[42, 58]} min={[25, 35]} labels={["the problem", "your solution"]} className={`grid min-h-0 min-w-0 grid-cols-1 gap-4 ${taskId ? "" : "max-lg:hidden"}`}>
         <FloatingCard aria-label="Problem statement" className="min-h-0">
           <Button variant="ghost" icon="back" onClick={() => update({ task: null })} className="-ml-2 mb-2 self-start px-2 lg:hidden">
             All problems
@@ -159,7 +160,7 @@ export const TrainingPage = () => {
             textareaRef={editorRef}
           />
         </FloatingCard>
-      </div>
+      </Panes>
       {guide.tour}
     </div>
   )
