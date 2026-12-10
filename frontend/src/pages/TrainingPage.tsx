@@ -61,6 +61,8 @@ export const TrainingPage = () => {
   // the first task stands in on wide screens until one is chosen; phones show the list instead
   // (and highlight nothing in it)
   const wide = useMediaQuery("(min-width: 1024px)")
+  // the drag handle and the hidden list exist only from xl; below it the list is always usable
+  const xl = useMediaQuery("(min-width: 1280px)")
   const selectedId = taskId ?? (wide ? rows[0]?.id : null) ?? null
   const { task, error, item } = useTask(selectedId, rows)
   const [submit, setSubmit] = useState<{ id: number | null; status: SubmitStatus }>({ id: null, status: { kind: "none" } })
@@ -140,7 +142,7 @@ export const TrainingPage = () => {
     >
       <h1 className="sr-only">Training</h1>
       {/* from xl the catalog keeps its width and slides under the edge as its column narrows; it never grows past it */}
-      <div className="contents xl:flex xl:min-h-0 xl:overflow-hidden" inert={catalogW === 0 ? true : undefined}>
+      <div className="contents xl:flex xl:min-h-0 xl:overflow-hidden" inert={xl && catalogW === 0 ? true : undefined}>
       <FloatingCard
         title="Problems"
         aside={<HowItWorks guide={guide} />}
