@@ -14,11 +14,21 @@ export const winRate = (wins: number, games: number) => (games > 0 ? `${Math.rou
 /** Where each league starts (the API owns the names; Bronze has no floor, 800 is the visual start). */
 const LEAGUE_FLOOR: Record<LeagueKey, number> = { bronze: 800, silver: 1100, gold: 1400, platinum: 1700, diamond: 2000, master: 2300 }
 
-/** 0..1 of the way from the start of the current league to the next one. */
-export const leagueProgress = (rating: number, league: LeagueKey, nextAt: number) => {
-  const floor = LEAGUE_FLOOR[league] ?? nextAt - 300
-  return Math.min(1, Math.max(0, (rating - floor) / Math.max(1, nextAt - floor)))
+/** The ladder as drawn: each league is a stage as wide as its rating span; Master gets a 300-point stretch to draw. */
+export const LADDER = (Object.keys(LEAGUE_FLOOR) as LeagueKey[]).map((key, i, keys) => ({
+  key,
+  label: key[0].toUpperCase() + key.slice(1),
+  from: LEAGUE_FLOOR[key],
+  to: i + 1 < keys.length ? LEAGUE_FLOOR[keys[i + 1]] : LEAGUE_FLOOR[key] + 300,
+}))
+
+/** 0..100 of the way along the whole ladder. */
+export const ladderPercent = (rating: number) => {
+  const lo = LADDER[0].from
+  const hi = LADDER[LADDER.length - 1].to
+  return Math.min(100, Math.max(0, ((rating - lo) / (hi - lo)) * 100))
 }
+
 
 export const formatDate = (iso: string | null | undefined) => {
   const d = iso ? new Date(iso) : null

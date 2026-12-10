@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import type { BattleRatingResult } from "../types/rating"
-import { chartGeometry, formatDelta, leagueProgress, ordinal, ratedRows, storedBattleResult, winRate } from "./rating"
+import { chartGeometry, formatDelta, ladderPercent, ordinal, ratedRows, storedBattleResult, winRate } from "./rating"
 
 describe("formatDelta", () => {
   it("always carries a sign", () => {
@@ -10,7 +10,7 @@ describe("formatDelta", () => {
   })
 })
 
-describe("winRate / ordinal / leagueProgress", () => {
+describe("winRate / ordinal / ladderPercent", () => {
   it("computes the percentage itself and survives zero games", () => {
     expect(winRate(3, 4)).toBe("75%")
     expect(winRate(0, 0)).toBe("—")
@@ -18,10 +18,11 @@ describe("winRate / ordinal / leagueProgress", () => {
   it("names places", () => {
     expect([1, 2, 3, 4, 11, 12, 21].map(ordinal)).toEqual(["1st", "2nd", "3rd", "4th", "11th", "12th", "21st"])
   })
-  it("measures the way to the next league within 0..1", () => {
-    expect(leagueProgress(1250, "silver", 1400)).toBeCloseTo(0.5)
-    expect(leagueProgress(1000, "silver", 1400)).toBe(0)
-    expect(leagueProgress(1500, "silver", 1400)).toBe(1)
+  it("places a rating on the whole league ladder, 0..100", () => {
+    // the ladder runs 800..2600
+    expect(ladderPercent(1700)).toBeCloseTo(50)
+    expect(ladderPercent(500)).toBe(0)
+    expect(ladderPercent(3000)).toBe(100)
   })
 })
 
