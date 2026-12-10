@@ -15,7 +15,6 @@ import { Icon } from "../components/ui/Icon"
 import { LoadingButton } from "../components/ui/LoadingButton"
 import { PageHeader } from "../components/ui/PageHeader"
 import { Segmented } from "../components/ui/Segmented"
-import { Select } from "../components/ui/Select"
 import { Skeleton } from "../components/ui/Skeleton"
 import { Stepper } from "../components/ui/Stepper"
 import { useGuide } from "../hooks/use-guide"
@@ -27,9 +26,10 @@ import { describedBy, inputClass } from "../lib/ui"
 import type { ApiErrorState, BattleType } from "../types/battle"
 import type { TaskListItem } from "../types/task"
 
-// the quick picks; "Custom" offers the rest of the values the server accepts
+// the quick picks; "Custom" takes any whole number of minutes the server accepts
 const DURATION_PRESETS = ["5", "15", "30", "60"]
-const DURATION_CUSTOM = [10, 20, 45, 90, 120]
+const DURATION_MIN = 5
+const DURATION_MAX = 120
 const MIN_PLAYERS = 2
 const MAX_PLAYERS = 10
 const TYPE_HINT: Record<BattleType, string> = {
@@ -110,6 +110,9 @@ export const UnrankedPage = () => {
 
   const [battleType, setBattleType] = useState<BattleType>("1v1")
   const [duration, setDuration] = useState("15")
+  // its own flag: typing "60" into the custom field must not snap back to the 60 preset mid-typing
+  const [customDuration, setCustomDuration] = useState(false)
+  const [durationError, setDurationError] = useState<string[] | null>(null)
   const [maxParticipants, setMaxParticipants] = useState(MAX_PLAYERS)
   const [isPrivate, setIsPrivate] = useState(false)
   const [creating, setCreating] = useState(false)
@@ -151,12 +154,17 @@ export const UnrankedPage = () => {
       setIdOpen(true)
       return
     }
+    const minutes = Number(duration)
+    if (!Number.isInteger(minutes) || minutes < DURATION_MIN || minutes > DURATION_MAX) {
+      setDurationError([`Enter a whole number of minutes from ${DURATION_MIN} to ${DURATION_MAX}.`])
+      return
+    }
     setCreating(true)
     setError(null)
     const result = await createBattle({
       task,
       type: battleType,
-      duration: Number(duration),
+      duration: minutes,
       max_participants: battleType === "group" ? maxParticipants : undefined,
       is_private: isPrivate,
       ranked: false,
@@ -180,7 +188,8 @@ export const UnrankedPage = () => {
   const fieldErrors = error?.fieldErrors ?? {}
   const taskErrors = taskError ?? fieldErrors.task
   const otherErrors = error && Object.keys(fieldErrors).some((k) => !["task", "duration", "max_participants"].includes(k))
-  const custom = !DURATION_PRESETS.includes(duration)
+  const custom = customDuration
+  const durationErrors = durationError ?? fieldErrors.duration
 
   return (
     <div className="flex flex-1 flex-col gap-6">
@@ -284,7 +293,11 @@ export const UnrankedPage = () => {
                     name="duration"
                     labelledBy={headingId}
                     value={custom ? "custom" : duration}
-                    onChange={(v) => setDuration(v === "custom" ? String(DURATION_CUSTOM[2]) : v)}
+                    onChange={(v) => {
+                      setDurationError(null)
+                      setCustomDuration(v === "custom")
+                      if (v !== "custom") setDuration(v)
+                    }}
                     options={[...DURATION_PRESETS.map((m) => ({
                         value: m,
                         label: (
@@ -296,19 +309,34 @@ export const UnrankedPage = () => {
                       })), { value: "custom", label: "Custom" }]}
                   />
                   {custom && (
-                    <Select
-                      aria-label="Custom duration"
-                      value={duration}
-                      onChange={setDuration}
-                      options={DURATION_CUSTOM.map((m) => ({ value: String(m), label: `${m} minutes` }))}
-                      className="w-44"
-                      {...describedBy("duration", false, fieldErrors.duration)}
-                    />
+                    <label className="flex items-center gap-2 text-sm text-sub">
+                      <input
+                        type="number"
+                        inputMode="numeric"
+                        min={DURATION_MIN}
+                        max={DURATION_MAX}
+                        step={1}
+                        value={duration}
+                        onChange={(e) => {
+                          setDurationError(null)
+                          setDuration(e.target.value)
+                        }}
+                        aria-label="Custom duration in minutes"
+                        className={`${inputClass} num w-24`}
+                        {...describedBy("duration", true, durationErrors)}
+                      />
+                      <span aria-hidden="true">min</span>
+                    </label>
                   )}
                   </div>
-                  {fieldErrors.duration && (
+                  {custom && (
+                    <p id="duration-help" className="text-xs text-sub">
+                      Any whole number from {DURATION_MIN} to {DURATION_MAX}.
+                    </p>
+                  )}
+                  {durationErrors && (
                     <p id="duration-error" className="text-xs font-medium text-error" role="alert">
-                      {fieldErrors.duration.join(" ")}
+                      {durationErrors.join(" ")}
                     </p>
                   )}
                 </>

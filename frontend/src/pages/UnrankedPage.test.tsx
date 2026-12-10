@@ -76,6 +76,29 @@ describe("Unranked: reading the statement of a chosen task", () => {
   })
 })
 
+describe("Unranked: custom duration", () => {
+  it("takes any minutes typed, keeps the field while typing a preset value, and checks the range", async () => {
+    const user = userEvent.setup()
+    render(
+      <MemoryRouter initialEntries={["/unranked"]}>
+        <UnrankedPage />
+      </MemoryRouter>,
+    )
+    await user.click(screen.getByRole("button", { name: /random task/i }))
+    await screen.findByRole("button", { name: /read statement/i })
+    await user.click(screen.getByRole("radio", { name: "Custom" }))
+    const field = screen.getByRole("spinbutton", { name: /custom duration/i })
+    await user.clear(field)
+    await user.type(field, "60")
+    // 60 is also a preset: the field must not vanish under the cursor
+    expect(screen.getByRole("spinbutton", { name: /custom duration/i })).toHaveProperty("value", "60")
+    await user.clear(field)
+    await user.type(field, "200")
+    await user.click(screen.getByRole("button", { name: /create battle/i }))
+    expect(await screen.findByText(/whole number of minutes from 5 to 120/i)).toBeTruthy()
+  })
+})
+
 describe("TaskPickerDialog", () => {
   it("previews the task chosen while it was closed (initialId read at mount only was the bug)", async () => {
     const props = { onClose() {}, onPick() {} }
