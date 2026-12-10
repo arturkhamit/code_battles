@@ -34,12 +34,53 @@ const write = (key: string, value: string) => {
   }
 }
 
-const VerdictPanel = ({ status, isSpectator, idleText }: { status: SubmitStatus; isSpectator: boolean; idleText: string }) => {
+type Sent = { language: Language; lines: number }
+
+/**
+ * While the judge runs: a short terminal-style log (after kokonut ui's 21st.dev AI Loading State).
+ * The judge reports nothing until the verdict, so every line is a fact: what was sent, the time it has taken.
+ */
+const JudgingLog = ({ sent }: { sent: Sent | null }) => {
+  const [seconds, setSeconds] = useState(0)
+  useEffect(() => {
+    const t = setInterval(() => setSeconds((s) => s + 1), 1000)
+    return () => clearInterval(t)
+  }, [])
+  const lines = [
+    sent && `sent ${sent.lines} ${sent.lines === 1 ? "line" : "lines"} of ${sent.language === "cpp" ? "C++17" : "Python 3"}`,
+    sent?.language === "cpp" ? "compiling, then running the tests" : "running the tests",
+    seconds >= 6 && "still running: each test may use its full time limit",
+  ].filter((l): l is string => Boolean(l))
+  return (
+    <>
+      <span className="flex items-center gap-2 font-semibold">
+        <svg viewBox="0 0 16 16" className="h-4 w-4 shrink-0 motion-safe:animate-spin" fill="none" aria-hidden="true">
+          <circle cx="8" cy="8" r="6" stroke="currentColor" strokeOpacity="0.25" strokeWidth="2" />
+          <path d="M14 8a6 6 0 0 0-6-6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+        </svg>
+        Judging your code
+        <span className="num ml-auto font-mono text-xs font-normal text-sub" aria-hidden="true">
+          {seconds} s
+        </span>
+      </span>
+      <ol className="mt-2 flex flex-col gap-1 rounded-md bg-bg px-2 py-1.5 font-mono text-xs" aria-hidden="true">
+        {lines.map((l, i) => (
+          <li key={l} className="flex gap-3 transition-[opacity,translate] duration-300 ease-out starting:translate-y-1 starting:opacity-0 motion-reduce:transition-none">
+            <span className="num w-3 text-right text-sub select-none">{i + 1}</span>
+            <span className="text-text">{l}</span>
+          </li>
+        ))}
+      </ol>
+    </>
+  )
+}
+
+const VerdictPanel = ({ status, isSpectator, idleText, sent }: { status: SubmitStatus; isSpectator: boolean; idleText: string; sent: Sent | null }) => {
   let tone = "border-input-border text-sub"
   let body: ReactNode = isSpectator ? "Spectating: you can watch, not submit." : idleText
   if (!isSpectator && status.kind === "running") {
     tone = "border-yellow/50 bg-yellow/5 text-yellow"
-    body = "Running your code on the tests…"
+    body = <JudgingLog sent={sent} />
   } else if (!isSpectator && status.kind === "accepted") {
     tone = "border-main/60 bg-main/10 text-main"
     body = (
@@ -86,6 +127,7 @@ export const CodePanel = ({
   const [language, setLanguage] = useState<Language>(() => (read(LANG_KEY) === "cpp" ? "cpp" : "python"))
   const tabMovesFocus = useRef(false)
   const uid = useId()
+  const [sent, setSent] = useState<Sent | null>(null)
 
   useEffect(() => {
     if (!draftKey) return
@@ -98,7 +140,9 @@ export const CodePanel = ({
   const canSubmit = canEdit && !disabled && !running && code.trim() !== ""
 
   const submit = useCallback(() => {
-    if (canSubmit) onSubmit(code, language)
+    if (!canSubmit) return
+    setSent({ language, lines: code.trimEnd().split("\n").length })
+    onSubmit(code, language)
   }, [canSubmit, code, language, onSubmit])
 
   const handleSubmit = (e: FormEvent) => {
@@ -183,6 +227,7 @@ export const CodePanel = ({
       <VerdictPanel
         status={submitStatus}
         isSpectator={isSpectator}
+        sent={sent}
         idleText={canEdit ? "No submission yet." : phase === "lobby" ? "The editor opens when the battle starts." : "Editing is closed."}
       />
 
