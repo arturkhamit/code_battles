@@ -45,7 +45,7 @@ type Action =
   | { type: "CLOSED"; code: number; message: string }
   | { type: "CLEAR_ERROR" }
 
-const reducer = (state: BattleState, action: Action): BattleState => {
+export const reducer = (state: BattleState, action: Action): BattleState => {
   switch (action.type) {
     case "LOG":
       return { ...state, logs: [...state.logs, action.entry].slice(-MAX_LOGS) }
@@ -80,8 +80,14 @@ const reducer = (state: BattleState, action: Action): BattleState => {
       return { ...state, taskId: action.taskId }
     case "PHASE":
       return { ...state, phase: action.phase }
-    case "SUBMIT":
+    case "SUBMIT": {
+      // "You won!" replaces the accepted verdict: keep its tests bar
+      const prev = state.submitStatus
+      if (action.status.kind === "accepted" && !action.status.tests && prev?.kind === "accepted" && prev.tests) {
+        return { ...state, submitStatus: { ...action.status, tests: prev.tests } }
+      }
       return { ...state, submitStatus: action.status }
+    }
     case "WS_ERROR":
       return {
         ...state,
