@@ -19,10 +19,8 @@ export const Wordmark = () => (
 /**
  * Reading and list pages sit in one centred column, as on LeetCode: on a wide monitor nothing runs to the edge.
  * The editor screens (training, a battle) keep the whole width; there every pixel goes to code.
+ * The header stays full width everywhere, so its tabs sit in the same place on every page.
  */
-// header content and main content (79rem minus its 1.5rem side padding) share the same 76rem edges
-const FRAME = "mx-auto w-full max-w-[76rem]"
-
 export const AppLayout = () => {
   const { auth, logout } = useAuthContext()
   const location = useLocation()
@@ -65,7 +63,8 @@ export const AppLayout = () => {
         Skip to content
       </a>
       <header ref={headerRef} className="relative border-b border-card-border/60 px-4 pt-[env(safe-area-inset-top)] sm:px-6">
-        <div className={`flex h-14 items-center gap-4 ${workspace ? "" : FRAME}`}>
+        {/* the same on every page, so the tabs never move under the mouse */}
+        <div className="flex h-14 items-center gap-4">
           <Wordmark />
           <nav aria-label="Main" className="hidden lg:block">
             <Navbar />
