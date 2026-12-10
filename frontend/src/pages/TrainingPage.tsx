@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useRef, useState } from "react"
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react"
 import { useNavigate } from "react-router-dom"
 import { CodePanel } from "../components/CodePanel"
 import { TaskCatalog } from "../components/catalog/TaskCatalog"
-import { Panes } from "../components/ui/Splitter"
+import { Panes, Splitter } from "../components/ui/Splitter"
 import { FloatingCard } from "../components/layout/FloatingCard"
 import { TaskPanel } from "../components/TaskPanel"
 import { HowItWorks } from "../components/guide/HowItWorks"
@@ -20,6 +20,10 @@ import { CONFIG } from "../config"
 import type { Language, SubmitStatus } from "../types/battle"
 import type { TaskInfo, TaskListItem } from "../types/task"
 import type { ExecutionResult } from "../types/ws"
+
+const CATALOG_KEY = "cb_catalog_w"
+/** the catalog's default width (22rem) is also its widest */
+const CATALOG_MAX = 352
 
 type Loaded<T> = { id: number; data: T | null; error: string | null }
 
@@ -107,16 +111,49 @@ export const TrainingPage = () => {
     editorRef.current?.focus({ preventScroll: true })
   }
 
+  const [catalogW, setCatalogW] = useState(() => {
+    const v = Number(localStorage.getItem(CATALOG_KEY))
+    return Number.isFinite(v) && v >= 0 && v <= CATALOG_MAX && localStorage.getItem(CATALOG_KEY) !== null ? v : CATALOG_MAX
+  })
+  const catalogFrom = useRef(0)
+  /** 0..22rem; a sliver under 48px is no use, so it snaps shut */
+  const setCatalog = (w: number) => {
+    const next = w < 48 ? 0 : Math.min(CATALOG_MAX, Math.round(w))
+    setCatalogW(next)
+    try {
+      localStorage.setItem(CATALOG_KEY, String(next))
+    } catch {
+      // storage blocked: the width lasts for this visit
+    }
+  }
+
   return (
-    <div className="grid flex-1 grid-cols-1 gap-4 lg:grid-cols-[minmax(18rem,22rem)_1fr] xl:min-h-[30rem] xl:grid-rows-[minmax(0,1fr)]">
+    <div
+      className="grid flex-1 grid-cols-1 gap-4 lg:grid-cols-[minmax(18rem,22rem)_1fr] xl:min-h-[30rem] xl:grid-cols-[var(--catalog)_1rem_minmax(0,1fr)] xl:grid-rows-[minmax(0,1fr)] xl:gap-0"
+      style={{ "--catalog": `${catalogW}px` } as CSSProperties}
+    >
       <h1 className="sr-only">Training</h1>
+      {/* from xl the catalog keeps its width and slides under the edge as its column narrows; it never grows past it */}
+      <div className="contents xl:flex xl:min-h-0 xl:overflow-hidden" inert={catalogW === 0 ? true : undefined}>
       <FloatingCard
         title="Problems"
         aside={<HowItWorks guide={guide} />}
-        className={`min-h-[70dvh] lg:sticky lg:top-4 lg:h-[calc(100dvh-2rem)] lg:min-h-0 xl:relative xl:top-auto xl:h-auto ${taskId ? "max-lg:hidden" : ""}`}
+        className={`min-h-[70dvh] lg:sticky lg:top-4 lg:h-[calc(100dvh-2rem)] lg:min-h-0 xl:relative xl:top-auto xl:h-auto xl:w-[22rem] xl:shrink-0 ${taskId ? "max-lg:hidden" : ""}`}
       >
         <TaskCatalog selectedId={selectedId} onSelect={handleSelect} onFirstPage={setRows} />
       </FloatingCard>
+      </div>
+      <Splitter
+        orientation="vertical"
+        label="Resize the problem list"
+        valueNow={(catalogW / CATALOG_MAX) * 100}
+        valueText={catalogW === 0 ? "Problem list hidden" : undefined}
+        onStart={() => (catalogFrom.current = catalogW)}
+        onDrag={(px) => setCatalog(catalogFrom.current + px)}
+        onStep={(dir) => setCatalog(catalogW + dir * 32)}
+        onReset={() => setCatalog(CATALOG_MAX)}
+        className="hidden xl:flex"
+      />
 
       <Panes id="training" initial={[42, 58]} min={[25, 35]} labels={["the problem", "your solution"]} className={`grid min-h-0 min-w-0 grid-cols-1 gap-4 ${taskId ? "" : "max-lg:hidden"}`}>
         <FloatingCard aria-label="Problem statement" className="min-h-0">
