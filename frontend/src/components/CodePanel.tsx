@@ -288,7 +288,7 @@ export const CodePanel = ({
           onClick={() => setOut({ ...out, open: !out.open })}
           className="inline-flex shrink-0 items-center gap-1 rounded-md py-0.5 pr-1.5 text-sm font-medium text-sub transition-colors hover:text-text"
         >
-          <Icon name="chevronDown" className={`h-4 w-4 transition-transform duration-200 motion-reduce:transition-none ${out.open ? "" : "-rotate-90"}`} />
+          <Icon name="chevronDown" className={`h-4 w-4 transition-transform duration-[350ms] ease-overshoot motion-reduce:transition-none ${out.open ? "" : "-rotate-90"}`} />
           Output
         </button>
         {!out.open && (() => {
@@ -296,8 +296,21 @@ export const CodePanel = ({
           return <span role="status" className={`min-w-0 truncate text-xs ${s.tone}`}>{s.text}</span>
         })()}
       </div>
-      <div id={`${uid}-output`} ref={outRef} hidden={!out.open} style={out.height ? { height: out.height } : undefined} className="-mt-1 min-h-0 shrink-0 overflow-auto">
-        <VerdictPanel status={submitStatus} isSpectator={isSpectator} sent={sent} idleText={idleText} />
+      {/* folds like the phone menu: the row goes 0fr to 1fr, the verdict fades up a beat later */}
+      <div
+        className={`-mt-1 grid shrink-0 transition-[grid-template-rows] duration-500 ease-unfold motion-reduce:transition-none ${out.open ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}
+        inert={!out.open}
+      >
+        <div className="min-h-0 overflow-hidden">
+          <div
+            id={`${uid}-output`}
+            ref={outRef}
+            style={out.height ? { height: out.height } : undefined}
+            className={`min-h-0 overflow-auto transition-[opacity,transform] duration-[450ms] ease-unfold motion-reduce:transition-none ${out.open ? "translate-y-0 opacity-100 delay-[80ms]" : "translate-y-2 opacity-0"}`}
+          >
+            <VerdictPanel status={submitStatus} isSpectator={isSpectator} sent={sent} idleText={idleText} />
+          </div>
+        </div>
       </div>
 
       <div className="flex flex-col gap-1">

@@ -105,7 +105,7 @@ export const AppLayout = () => {
               className={`${btn.ghost} px-2 lg:hidden`}
             >
               {/* the icon turns a quarter as it swaps, on a slight overshoot (as on arturkhamitov.online) */}
-              <span className={`grid transition-transform duration-[350ms] ease-[cubic-bezier(.3,1.4,.5,1)] motion-reduce:transition-none ${menuOpen ? "rotate-90" : ""}`}>
+              <span className={`grid transition-transform duration-[350ms] ease-overshoot motion-reduce:transition-none ${menuOpen ? "rotate-90" : ""}`}>
                 <Icon name={menuOpen ? "x" : "menu"} className="h-5 w-5" />
               </span>
             </button>
@@ -113,14 +113,14 @@ export const AppLayout = () => {
         </div>
         {/* the menu unfolds: its row grows from 0fr to 1fr while the content fades up 8px, a beat later (the fold on arturkhamitov.online) */}
         <div
-          className={`grid transition-[grid-template-rows] duration-500 ease-[cubic-bezier(.2,.8,.2,1)] motion-reduce:transition-none lg:hidden ${menuOpen ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}
+          className={`grid transition-[grid-template-rows] duration-500 ease-unfold motion-reduce:transition-none lg:hidden ${menuOpen ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}
           inert={!menuOpen}
         >
           <div className="min-h-0 overflow-hidden">
           <nav
             id="mobile-nav"
             aria-label="Main"
-            className={`border-t border-card-border/60 py-3 transition-[opacity,transform] duration-[450ms] ease-[cubic-bezier(.2,.8,.2,1)] motion-reduce:transition-none ${menuOpen ? "translate-y-0 opacity-100 delay-[80ms]" : "translate-y-2 opacity-0"}`}
+            className={`border-t border-card-border/60 py-3 transition-[opacity,transform] duration-[450ms] ease-unfold motion-reduce:transition-none ${menuOpen ? "translate-y-0 opacity-100 delay-[80ms]" : "translate-y-2 opacity-0"}`}
           >
             <p className="mb-2 truncate px-3 text-xs text-sub">
               {signedOut ? "Not signed in" : <>Signed in as {username}{me && <> · rating <Rating value={me.rating} provisional={me.provisional} /></>}</>}

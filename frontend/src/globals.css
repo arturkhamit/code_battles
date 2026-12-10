@@ -1,6 +1,9 @@
 @import "tailwindcss";
 
 @theme {
+  /* how things open, taken from the portfolio site: a quick start that settles softly, and a slight overshoot for icons */
+  --ease-unfold: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-overshoot: cubic-bezier(0.3, 1.4, 0.5, 1);
   /* UI text in Inter (optical sizes: tighter display cuts for big headings), code and figures in JetBrains Mono */
   --font-sans: "Inter Variable", "Segoe UI", system-ui, sans-serif;
   --font-mono: "JetBrains Mono Variable", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
@@ -135,32 +138,49 @@ dialog::backdrop {
   background: rgb(5 7 12 / 0.7);
 }
 
-/* a dialog is a rare event: a short ease-out entrance, never from scale(0) */
-@keyframes dialog-in {
-  from {
-    opacity: 0;
-    transform: translateY(8px) scale(0.98);
-  }
-}
-@keyframes backdrop-in {
-  from {
-    opacity: 0;
-  }
+/* a dialog rises into place on the unfold curve and sinks back out when closed; never from scale(0).
+   Transitions with allow-discrete give the exit too; a browser without them just closes at once. */
+dialog {
+  opacity: 0;
+  transform: translateY(12px) scale(0.985);
+  transition:
+    opacity 300ms var(--ease-unfold),
+    transform 450ms var(--ease-unfold),
+    overlay 450ms allow-discrete,
+    display 450ms allow-discrete;
 }
 dialog[open] {
-  animation: dialog-in 180ms cubic-bezier(0.23, 1, 0.32, 1);
+  opacity: 1;
+  transform: none;
+  @starting-style {
+    opacity: 0;
+    transform: translateY(12px) scale(0.985);
+  }
+}
+dialog::backdrop {
+  opacity: 0;
+  transition:
+    opacity 300ms var(--ease-unfold),
+    overlay 450ms allow-discrete,
+    display 450ms allow-discrete;
 }
 dialog[open]::backdrop {
-  animation: backdrop-in 180ms ease-out;
+  opacity: 1;
+  @starting-style {
+    opacity: 0;
+  }
 }
 
 /* the tab tour: a hole in a dimmed page, the card beside it. Its dialog is only a frame. */
+/* the tour's frame stays still (a transform on it would move the fixed hole); its card does the moving */
+dialog.tour,
+dialog.tour::backdrop {
+  opacity: 1;
+  transform: none;
+  transition: none;
+}
 dialog.tour::backdrop {
   background: transparent;
-  animation: none;
-}
-dialog.tour[open] {
-  animation: none;
 }
 .tour-hole {
   position: fixed;
@@ -174,10 +194,11 @@ dialog.tour[open] {
 @keyframes tour-in {
   from {
     opacity: 0;
+    transform: translateY(8px);
   }
 }
 .tour-card {
-  animation: tour-in 150ms cubic-bezier(0.23, 1, 0.32, 1);
+  animation: tour-in 400ms var(--ease-unfold);
 }
 
 /* landing: the editor tile opens like a shutter once (the page's one loud move), the name rises line by line,
@@ -230,6 +251,10 @@ dialog.tour[open] {
   .animate-pulse,
   .animate-spin {
     animation: none;
+  }
+  dialog,
+  dialog::backdrop {
+    transition: none;
   }
   dialog[open],
   dialog[open]::backdrop {
