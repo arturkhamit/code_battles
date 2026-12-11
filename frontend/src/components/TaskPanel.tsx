@@ -1,4 +1,4 @@
-import type { ReactNode } from "react"
+import type { ReactNode, UIEvent } from "react"
 import { stripSamples } from "../lib/statement"
 import { formatMemory, formatTimeLimit, memoryMb, timeLimitMs } from "../lib/tasks"
 import type { BattlePhase } from "../types/battle"
@@ -30,6 +30,14 @@ const TaskSkeleton = () => (
   </div>
 )
 
+// the scrollbar is seen only while the statement scrolls (.quiet-scroll in globals.css)
+const scrollTimers = new WeakMap<HTMLElement, number>()
+const showScrollbar = ({ currentTarget: el }: UIEvent<HTMLElement>) => {
+  window.clearTimeout(scrollTimers.get(el))
+  el.dataset.scrolling = ""
+  scrollTimers.set(el, window.setTimeout(() => delete el.dataset.scrolling, 700))
+}
+
 export const TaskPanel = ({ task, item, phase, error, actions }: TaskPanelProps) => {
   if (!task) {
     return (
@@ -53,7 +61,7 @@ export const TaskPanel = ({ task, item, phase, error, actions }: TaskPanelProps)
   const memory = formatMemory(memoryMb(task.memory_limit_bytes))
 
   return (
-    <article className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto" aria-label="Task panel">
+    <article className="quiet-scroll flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto" aria-label="Task panel" onScroll={showScrollbar}>
       <header className="flex flex-col gap-2">
         <h2 className="text-lg leading-snug font-semibold break-words text-text">
           <span className="num mr-2 font-medium text-sub">{task.id}</span>

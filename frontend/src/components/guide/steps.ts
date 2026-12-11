@@ -1,7 +1,13 @@
 import type { GuideId } from "../../lib/onboarding"
 
 /** target: the data-tour="..." of an element on the page; a step without one is a card in the middle. */
-export type TourStep = { target?: string; title: string; body: string }
+export type TourStep = {
+  target?: string
+  /** shown in the middle when its target is not on the page, instead of being skipped */
+  keep?: boolean
+  title: string
+  body: string
+}
 
 export type TourId = Exclude<GuideId, "welcome">
 
@@ -84,6 +90,8 @@ export const TOURS: Record<TourId, TourStep[]> = {
       body: "Select a problem to read its statement.",
     },
     {
+      target: "training-editor",
+      keep: true, // on phones the editor opens only with a problem
       title: "Solve it",
       body: "Write your solution in the editor and submit it. The tests run right away and you see the verdict.",
     },

@@ -18,7 +18,7 @@ const PAD = 6
  */
 export const Tour = ({ steps, onClose }: { steps: TourStep[]; onClose: () => void }) => {
   // the targets are on the page now: a step without one is dropped
-  const [list] = useState(() => steps.filter((s) => !s.target || findTarget(s.target)))
+  const [list] = useState(() => steps.filter((s) => !s.target || s.keep || findTarget(s.target)))
   const [index, setIndex] = useState(0)
   const step = list[index]
   const uid = useId()
@@ -83,6 +83,13 @@ export const Tour = ({ steps, onClose }: { steps: TourStep[]; onClose: () => voi
           over = below + h > vh - EDGE && above < EDGE
           top = below + h <= vh - EDGE ? below : above >= EDGE ? above : vh - h - EDGE
           left = clamp(r.left, EDGE, vw - card.offsetWidth - EDGE)
+          const beside = r.left - PAD - GAP - card.offsetWidth
+          if (over && beside >= EDGE) {
+            // no room above or below a tall target, but there is at its left: nothing is covered
+            over = false
+            top = clamp(r.bottom - h, EDGE, vh - h - EDGE)
+            left = beside
+          }
         }
         card.style.top = `${Math.max(EDGE, top)}px`
         card.style.left = `${left}px`

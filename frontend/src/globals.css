@@ -125,6 +125,19 @@ select:focus-visible {
   scrollbar-color: var(--color-card-border) transparent;
   scrollbar-width: thin;
 }
+/* a registered color, so the thumb can fade */
+@property --thumb {
+  syntax: "<color>";
+  inherits: false;
+  initial-value: transparent;
+}
+.quiet-scroll {
+  scrollbar-color: var(--thumb) transparent;
+  transition: --thumb 300ms ease;
+}
+.quiet-scroll[data-scrolling] {
+  --thumb: var(--color-card-border);
+}
 
 /* numbers that update or line up: ids, ratings, counters, the timer */
 .num {

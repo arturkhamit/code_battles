@@ -192,7 +192,7 @@ export const TrainingPage = () => {
           )}
         </FloatingCard>
 
-        <FloatingCard title="Your solution" className="min-h-[28rem] xl:min-h-0">
+        <FloatingCard data-tour="training-editor" title="Your solution" className="min-h-[28rem] xl:min-h-0">
           <CodePanel
             key={selectedId ?? "none"}
             phase="active"
