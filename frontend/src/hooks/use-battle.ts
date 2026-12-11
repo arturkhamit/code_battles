@@ -10,7 +10,7 @@ import {
 import { ratedRows, storedBattleResult } from "../lib/rating"
 import { fetchBattleResult } from "../lib/ratings"
 import { authFetch } from "../lib/token-store"
-import { verdictStatus } from "../lib/verdict"
+import { failedScore, verdictStatus } from "../lib/verdict"
 import type {
   BattleFacts,
   BattlePhase,
@@ -217,7 +217,16 @@ export const useBattle = (target: WsTarget, userId: number, username: string) =>
           const status = verdictStatus(event.data)
           dispatch({ type: "SUBMIT", status })
           if (status.kind === "accepted") addLog("All tests passed!", "success")
-          else if (status.kind === "wrong") addLog(`Your submission: ${status.message}.`, "error")
+          else if (status.kind === "wrong") {
+            const score = status.tests && event.data.verdict !== "compile_error" ? ` (${status.tests.passed} of ${status.tests.total} tests passed)` : ""
+            addLog(`Your submission: ${status.message}${score}.`, "error")
+          }
+          break
+        }
+        case "submission_failed": {
+          // my own is already in the log, with the test it failed on
+          const { user_id, username, verdict, passed, total } = event.data
+          if (user_id !== userId) addLog(`${username}'s code failed: ${failedScore(verdict, passed, total)}.`, "system")
           break
         }
         case "opponent_running_code": {

@@ -192,7 +192,9 @@ export const useAuth = () => {
     })
 
     tokenStore.clear()
-    dispatch({ type: "SET_ANONYMOUS" })
+    // to the landing by a full load: a guarded page would send an anonymous visitor to /login first,
+    // and nothing of the old session stays in memory
+    window.location.assign("/")
   }, [state.auth.status])
 
   const clearError = useCallback(() => {

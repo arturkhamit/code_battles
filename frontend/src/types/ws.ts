@@ -51,6 +51,8 @@ export type WsServerEvent =
   | { event: "battle_started"; data: { deadline: number; remaining_seconds: number } }
   | { event: "opponent_running_code"; data: { user_id: number; username: string } }
   | { event: "execution_result"; data: ExecutionResult }
+  // to everyone in the battle, the author too: a rejected submission and how far it got
+  | { event: "submission_failed"; data: { user_id: number; username: string; verdict: string; passed: number; total: number } }
   | {
       event: "battle_finished"
       data: {

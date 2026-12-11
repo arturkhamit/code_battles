@@ -28,3 +28,9 @@ export const verdictStatus = (r: ExecutionResult): SubmitStatus => {
   if (r.is_correct) return { kind: "accepted", message: title, detail: stats || undefined, tests }
   return { kind: "wrong", message: `${title}${where}`, stats: stats || undefined, detail: r.details || undefined, tests }
 }
+
+/** The shared log's line about a rejected submission: "Wrong answer, 3 of 101 tests passed". */
+export const failedScore = (verdict: string, passed: number, total: number) => {
+  const title = TITLES[verdict] ?? "Rejected"
+  return verdict === "compile_error" ? title : `${title}, ${passed} of ${total} tests passed`
+}

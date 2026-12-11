@@ -11,8 +11,9 @@ import { Welcome } from "../guide/Welcome"
 import { Footer } from "./Footer"
 import { Navbar } from "./Navbar"
 
+/** "/" is Training for a signed-in player and the landing for a visitor */
 export const Wordmark = () => (
-  <Link to="/training" className="flex items-center gap-2 rounded-lg">
+  <Link to="/" className="flex items-center gap-2 rounded-lg">
     <Icon name="logo" className="h-6 w-6 text-main" />
     <span className="font-mono text-lg font-bold text-text sm:text-xl">codebattles</span>
   </Link>

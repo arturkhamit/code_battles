@@ -285,6 +285,20 @@ async def _on_submit(conn: Conn, msg: SubmitCode) -> None:
     )
     if result.get("is_correct"):
         await battle_flow.finish_battle(conn.battle_id, conn.user_id, conn.username, "solved")
+    elif result.get("total"):  # judged and rejected: everyone sees how far it got, never the test itself
+        await manager.publish(
+            conn.battle_id,
+            {
+                "event": "submission_failed",
+                "data": {
+                    "user_id": conn.user_id,
+                    "username": conn.username,
+                    "verdict": result["verdict"],
+                    "passed": result.get("passed", 0),
+                    "total": result["total"],
+                },
+            },
+        )
 
 
 async def _leave(conn: Conn) -> None:

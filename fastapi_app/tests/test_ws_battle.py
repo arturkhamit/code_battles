@@ -156,7 +156,12 @@ async def test_full_battle_wrong_then_right(server):
     result = await ws_a.wait_for("execution_result")
     assert result["data"]["is_correct"] is False
     assert "opponent_running_code" in await _events_of(ws_b, "opponent_running_code")
-    assert "execution_result" not in ws_b.events()  # the result goes to its author only
+    failed = await ws_b.wait_for("submission_failed")  # the score goes to everyone
+    assert failed["data"] == {
+        "user_id": a, "username": f"user{a}", "verdict": "wrong_answer",
+        "passed": 0, "total": result["data"]["total"],
+    }
+    assert "execution_result" not in ws_b.events()  # the result itself goes to its author only
 
     await ws_b.send(action="submit_code", language="python", code=CORRECT)
     done = await ws_a.wait_for("battle_finished")
@@ -201,6 +206,9 @@ async def test_hidden_tests_do_not_leak_over_ws(server):
     blob = json.dumps(result)
     for secret in ("HIDDEN-IN-777", "HIDDEN-OUT-888", "WRONG-OUT-999"):
         assert secret not in blob
+    shared = (await ws_a.wait_for("submission_failed"))["data"]
+    assert set(shared) == {"user_id", "username", "verdict", "passed", "total"}
+    assert (shared["passed"], shared["total"]) == (1, result["total"])
 
 
 # --- robustness -------------------------------------------------------------------------------

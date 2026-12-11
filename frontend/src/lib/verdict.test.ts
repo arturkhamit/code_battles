@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { verdictStatus } from "./verdict"
+import { failedScore, verdictStatus } from "./verdict"
 
 const base = { status: "failed", is_correct: false, verdict: "wrong_answer", message: "" }
 
@@ -12,4 +12,9 @@ describe("verdictStatus", () => {
     const s = verdictStatus({ ...base, verdict: "compile_error" })
     expect(s.kind === "wrong" && s.tests).toBeUndefined()
   })
+})
+
+it("the shared log line tells how far a rejected submission got", () => {
+  expect(failedScore("wrong_answer", 3, 101)).toBe("Wrong answer, 3 of 101 tests passed")
+  expect(failedScore("compile_error", 0, 101)).toBe("Compilation error")
 })
