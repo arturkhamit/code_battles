@@ -204,129 +204,58 @@ dialog::backdrop {
   animation: var(--animate-appear);
 }
 
-/* dropdowns: the browser's own <select>, which grows into its list: the list opens flush under the field with the same
-   width, ground and border, so both read as one surface. A browser without base-select and every touch screen keep
-   the system list. */
-.morph-sizer {
-  display: none;
+/* ui/Select: the surface lies on the field and grows from its box (--w0, --h0) to the list's (--w, --h), then back */
+.morph {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  width: var(--w);
+  height: var(--h);
+  overflow: clip; /* not hidden: bringing an option into view would scroll the half-open surface */
+  border: 1px solid var(--color-input-border);
+  background: var(--color-input-bg);
+  color: var(--color-text);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.4);
 }
-@media (pointer: fine) {
-  @supports (appearance: base-select) {
-    .morph-sizer {
-      display: flex;
-      align-items: center;
-      white-space: nowrap;
-    }
-    select,
-    ::picker(select) {
-      appearance: base-select;
-      box-sizing: border-box;
-    }
-    select {
-      position: absolute;
-      top: 0;
-      right: 0;
-      display: inline-flex;
-      align-items: center;
-      width: 100%;
-      white-space: nowrap;
-      /* closing: the lower corners stay square until the list is back in the field */
-      transition:
-        width 350ms var(--ease-unfold),
-        border-color 150ms,
-        border-radius 0s 250ms;
-    }
-    /* a short field widens to the left to fit its longest option */
-    select:open {
-      z-index: 10;
-      width: max(100%, 11.5rem);
-      border-color: var(--color-input-border);
-      border-bottom-color: var(--color-card-border);
-      border-end-start-radius: 0;
-      border-end-end-radius: 0;
-      outline: none;
-      transition-delay: 0s;
-    }
-    select::picker-icon {
-      display: none;
-    }
-    select + svg {
-      transition: rotate 350ms var(--ease-overshoot);
-    }
-    select:open + svg {
-      rotate: 180deg;
-    }
-    ::picker(select) {
-      interpolate-size: allow-keywords;
-      position-try-fallbacks: none;
-      width: anchor-size(width);
-      min-width: 0;
-      height: 0;
-      margin: 0;
-      padding: 0 0.25rem;
-      overflow-y: auto;
-      scrollbar-width: none;
-      border: 1px solid var(--color-input-border);
-      border-top: 0;
-      border-radius: 0 0 0.5rem 0.5rem;
-      background: var(--color-input-bg);
-      color: var(--color-text);
-      /* pulled in and down, so it never falls on the field above */
-      box-shadow: 0 24px 24px -12px rgb(0 0 0 / 0.5);
-      opacity: 0;
-      transition:
-        height 350ms var(--ease-unfold),
-        padding 350ms var(--ease-unfold),
-        opacity 100ms 200ms,
-        overlay 350ms allow-discrete,
-        display 350ms allow-discrete;
-    }
-    /* folding back into a focused field: one border color */
-    select:focus:not(:open)::picker(select) {
-      border-color: var(--color-accent);
-    }
-    select:open::picker(select) {
-      height: auto;
-      padding-block: 0.25rem;
-      opacity: 1;
-      transition-duration: 450ms, 450ms, 60ms, 450ms, 450ms;
-      transition-delay: 0s;
-      @starting-style {
-        height: 0;
-        padding-block: 0;
-        opacity: 0;
-      }
-    }
-    select option {
-      min-height: 2.25rem;
-      padding: 0 0.625rem;
-      border-radius: 0.375rem;
-      background: transparent;
-      color: var(--color-sub);
-      cursor: pointer;
-      transition:
-        background-color 150ms,
-        color 150ms;
-    }
-    select:open option {
-      animation: option-in 350ms calc(60ms + var(--i, 0) * 30ms) var(--ease-unfold) backwards;
-    }
-    select option:hover,
-    select option:focus-visible,
-    select option:checked {
-      background: var(--color-surface-3);
-      color: var(--color-text);
-      outline: none;
-    }
-    select option::checkmark {
-      order: 1;
-      width: 0.875rem;
-      height: 0.875rem;
-      margin-left: auto;
-      content: "";
-      background: currentColor;
-      mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4.5 12.75 6 6 9-13.5'/%3E%3C/svg%3E") center / contain no-repeat;
-    }
+.morph:popover-open {
+  animation: morph-open 450ms var(--ease-unfold);
+}
+.morph-chevron {
+  rotate: 180deg;
+}
+.morph:popover-open .morph-chevron {
+  animation: chevron-turn 350ms var(--ease-overshoot);
+}
+.morph:popover-open .morph-option {
+  animation: option-in 350ms calc(60ms + var(--i) * 30ms) var(--ease-unfold) backwards;
+}
+/* folding back into a focused field: its border color already */
+.morph:popover-open[data-closing] {
+  pointer-events: none;
+  border-color: var(--color-accent);
+  animation: morph-close 250ms var(--ease-unfold) forwards;
+}
+.morph[data-closing] .morph-chevron {
+  rotate: 0deg;
+  transition: rotate 250ms var(--ease-unfold);
+}
+@keyframes morph-open {
+  from {
+    width: var(--w0);
+    height: var(--h0);
+  }
+}
+@keyframes morph-close {
+  to {
+    width: var(--w0);
+    height: var(--h0);
+  }
+}
+@keyframes chevron-turn {
+  from {
+    rotate: 0deg;
   }
 }
 @keyframes option-in {
@@ -335,6 +264,10 @@ dialog::backdrop {
     transform: translateY(-6px);
     filter: blur(3px);
   }
+}
+/* the list under the open field shows where the focus is */
+[role="combobox"][aria-expanded="true"]:focus-visible {
+  outline: none;
 }
 
 /* a disclosure unfolds like Fold */
@@ -500,14 +433,13 @@ dialog.tour::backdrop {
   [role="alert"] {
     animation: none;
   }
-  select,
-  select + svg,
-  ::picker(select),
-  select:open::picker(select),
   details::details-content {
     transition: none;
   }
-  select:open option {
+  .morph:popover-open,
+  .morph:popover-open[data-closing],
+  .morph:popover-open .morph-chevron,
+  .morph:popover-open .morph-option {
     animation: none;
   }
   .animate-pulse,

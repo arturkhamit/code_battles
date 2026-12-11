@@ -192,9 +192,12 @@ export const CatalogFilters = ({ params, update, facets }: Props) => {
   )
 }
 
-export const SortSelect = ({ value, onChange }: { value: string; onChange: (v: string) => void }) => (
-  <label className="flex items-center gap-1.5 text-xs text-sub">
-    Sort
-    <Select size="sm" value={value} onChange={onChange} options={ORDERINGS} />
-  </label>
-)
+export const SortSelect = ({ value, onChange }: { value: string; onChange: (v: string) => void }) => {
+  const id = useId()
+  return (
+    <span className="flex items-center gap-1.5 text-xs text-sub">
+      <label htmlFor={id}>Sort</label>
+      <Select id={id} size="sm" value={value} onChange={onChange} options={ORDERINGS} />
+    </span>
+  )
+}

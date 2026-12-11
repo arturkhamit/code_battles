@@ -1,34 +1,179 @@
-import type { CSSProperties, SelectHTMLAttributes } from "react"
+import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent } from "react"
+import { useMediaQuery } from "../../hooks/use-media-query"
 import { inputClass } from "../../lib/ui"
 import { Icon } from "./Icon"
 
-type SelectProps = Omit<SelectHTMLAttributes<HTMLSelectElement>, "onChange" | "size" | "value"> & {
+type SelectProps = {
+  /** the field's label points here (htmlFor) */
+  id: string
   options: { value: string; label: string }[]
   value: string
   onChange: (value: string) => void
   size?: "md" | "sm"
 }
 
+const EDGE = 8
+/** the open surface is at least this wide, so a short field still fits its longest option */
+const MIN_WIDTH = 184
+
 /**
- * A native <select> (keyboard, screen readers and the phone's picker stay) in the project's control style.
- * With a mouse the field itself grows into its list and back (globals.css, after starc007's 21st.dev Morph Select).
+ * A field that grows into its list and back (after starc007's 21st.dev Morph Select). The surface is a popover laid
+ * over the field; the focus stays on the field, as in a native select. Touch screens get the system's own picker.
  */
-export const Select = ({ options, onChange, size = "md", className = "", ...rest }: SelectProps) => {
-  const box = `${inputClass} ${size === "sm" ? "min-h-8 rounded-md py-0 pr-8 pl-2.5 text-xs pointer-coarse:min-h-10" : "pr-9"}`
+export const Select = ({ id, options, value, onChange, size = "md" }: SelectProps) => {
+  const touch = useMediaQuery("(pointer: coarse)")
+  const listId = useId()
+  const fieldRef = useRef<HTMLButtonElement>(null)
+  const surfaceRef = useRef<HTMLDivElement>(null)
+  const listRef = useRef<HTMLUListElement>(null)
+  const [open, setOpen] = useState(false)
+  const [active, setActive] = useState(0)
+  const selected = Math.max(0, options.findIndex((o) => o.value === value))
+  const label = options[selected]?.label
+
+  const show = () => {
+    const field = fieldRef.current
+    const surface = surfaceRef.current
+    const list = listRef.current
+    if (!field || !surface || !list) return
+    const r = field.getBoundingClientRect()
+    const { clientWidth: vw, clientHeight: vh } = document.documentElement
+    delete surface.dataset.closing
+    surface.showPopover()
+    list.style.maxHeight = `${vh - 2 * EDGE - r.height}px`
+    const height = r.height + list.offsetHeight
+    // over the field, higher only when the list would not fit under it
+    surface.style.top = `${Math.max(EDGE, Math.min(r.top, vh - EDGE - height))}px`
+    surface.style.right = `${vw - r.right}px`
+    for (const [name, px] of [["--w0", r.width], ["--h0", r.height], ["--w", Math.max(r.width, MIN_WIDTH)], ["--h", height]] as const) surface.style.setProperty(name, `${px}px`)
+    field.focus() // Safari does not focus a clicked button
+    setActive(selected)
+    setOpen(true)
+  }
+
+  const close = () => {
+    setOpen(false)
+    const surface = surfaceRef.current
+    if (!surface || !open) return
+    surface.dataset.closing = ""
+    // no animation (reduced motion): hidden at once
+    void Promise.allSettled((surface.getAnimations?.() ?? []).map((a) => a.finished)).then(() => {
+      if (surface.isConnected && "closing" in surface.dataset) surface.hidePopover()
+    })
+  }
+
+  const pick = (i: number) => {
+    close()
+    const option = options[i]
+    if (option && option.value !== value) onChange(option.value)
+  }
+
+  // the surface is fixed to the screen: it folds when the page moves under it
+  useEffect(() => {
+    if (!open) return
+    const onMove = (e: Event) => {
+      if (!(e.target instanceof Node && surfaceRef.current?.contains(e.target))) fieldRef.current?.blur()
+    }
+    window.addEventListener("scroll", onMove, true)
+    window.addEventListener("resize", onMove)
+    return () => {
+      window.removeEventListener("scroll", onMove, true)
+      window.removeEventListener("resize", onMove)
+    }
+  }, [open])
+
+  useEffect(() => {
+    if (open) listRef.current?.children[active]?.scrollIntoView({ block: "nearest" })
+  }, [open, active])
+
+  const onKeyDown = (e: KeyboardEvent) => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return
+    const last = options.length - 1
+    const moves: Record<string, number> = { ArrowDown: Math.min(active + 1, last), ArrowUp: Math.max(active - 1, 0), Home: 0, End: last }
+    if (!open) {
+      if (["ArrowDown", "ArrowUp", "Enter", " "].includes(e.key)) {
+        e.preventDefault()
+        show()
+      }
+      return
+    }
+    if (e.key in moves) setActive(moves[e.key])
+    else if (e.key === "Enter" || e.key === " ") pick(active)
+    else if (e.key === "Escape") {
+      e.stopPropagation() // a dialog around the field stays open
+      close()
+    } else if (e.key.length === 1) {
+      // a letter goes to the next option that starts with it
+      const next = [...options.keys()].map((i) => (active + 1 + i) % options.length).find((i) => options[i].label.toLowerCase().startsWith(e.key.toLowerCase()))
+      if (next !== undefined) setActive(next)
+    } else return
+    e.preventDefault()
+  }
+
+  const small = size === "sm"
+  const box = `${inputClass} ${small ? "min-h-8 rounded-md py-0 pr-8 pl-2.5 text-xs pointer-coarse:min-h-10" : "pr-9"}`
+  const chevron = `pointer-events-none absolute top-1/2 -translate-y-1/2 text-sub ${small ? "right-2 h-3.5 w-3.5" : "right-3 h-4 w-4"}`
+
+  if (touch)
+    return (
+      <div className="relative">
+        <select id={id} value={value} onChange={(e) => onChange(e.target.value)} className={`${box} cursor-pointer appearance-none [&>option]:bg-input-bg [&>option]:text-text`}>
+          {options.map((o) => (
+            <option key={o.value} value={o.value}>
+              {o.label}
+            </option>
+          ))}
+        </select>
+        <Icon name="chevronDown" className={chevron} />
+      </div>
+    )
+
   return (
-    <div className={`morph-select relative ${className}`}>
-      {/* keeps the closed field's place while the field, lifted out of the flow, is wider */}
-      <span aria-hidden="true" className={`morph-sizer invisible ${box}`}>
-        {options.find((o) => o.value === rest.value)?.label}
-      </span>
-      <select {...rest} onChange={(e) => onChange(e.target.value)} className={`${box} cursor-pointer appearance-none [&>option]:bg-input-bg [&>option]:text-text`}>
-        {options.map((o, i) => (
-          <option key={o.value} value={o.value} style={{ "--i": i } as CSSProperties}>
-            {o.label}
-          </option>
-        ))}
-      </select>
-      <Icon name="chevronDown" className={`pointer-events-none absolute top-1/2 z-20 -translate-y-1/2 text-sub ${size === "sm" ? "right-2 h-3.5 w-3.5" : "right-3 h-4 w-4"}`} />
+    <div className="relative">
+      <button
+        ref={fieldRef}
+        id={id}
+        type="button"
+        role="combobox"
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-controls={listId}
+        aria-activedescendant={open ? `${listId}-${active}` : undefined}
+        onClick={() => (open ? close() : show())}
+        onKeyDown={onKeyDown}
+        // Firefox clicks a button when Space is released, even if its press was handled
+        onKeyUp={(e) => e.key === " " && e.preventDefault()}
+        onBlur={close}
+        className={`${box} cursor-pointer text-left whitespace-nowrap`}
+      >
+        {label}
+      </button>
+      <Icon name="chevronDown" className={chevron} />
+
+      {/* pressing in the surface keeps the focus on the field */}
+      <div ref={surfaceRef} popover="manual" onMouseDown={(e) => e.preventDefault()} className={`morph ${small ? "rounded-md text-xs" : "rounded-lg text-sm"}`}>
+        <div aria-hidden="true" onClick={close} className={`relative flex h-[calc(var(--h0)-2px)] cursor-pointer items-center whitespace-nowrap ${small ? "pl-2.5" : "pl-3"}`}>
+          {label}
+          <Icon name="chevronDown" className={`morph-chevron ${chevron}`} />
+        </div>
+        <ul ref={listRef} id={listId} role="listbox" aria-labelledby={id} className="overflow-y-auto border-t border-card-border p-1 [scrollbar-width:none]">
+          {options.map((o, i) => (
+            <li
+              key={o.value}
+              id={`${listId}-${i}`}
+              role="option"
+              aria-selected={i === selected}
+              onMouseMove={() => setActive(i)}
+              onClick={() => pick(i)}
+              style={{ "--i": i } as CSSProperties}
+              className={`morph-option flex min-h-9 cursor-pointer items-center justify-between gap-2 rounded-md px-2.5 whitespace-nowrap transition-colors duration-150 ${i === active ? "bg-surface-3 text-text" : i === selected ? "bg-surface-2 text-text" : "text-sub"}`}
+            >
+              {o.label}
+              {i === selected && <Icon name="check" className="h-3.5 w-3.5 shrink-0" />}
+            </li>
+          ))}
+        </ul>
+      </div>
     </div>
   )
 }
