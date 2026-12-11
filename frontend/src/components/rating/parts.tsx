@@ -39,7 +39,7 @@ export const FormDots = ({ form }: { form: ("W" | "L" | "D")[] }) =>
   ) : (
     <ol className="flex flex-wrap gap-1" aria-label={`Last ${form.length} results, newest first`}>
       {form.map((r, i) => (
-        <li key={i} className={`flex h-6 w-6 items-center justify-center rounded text-xs font-bold ${formStyle[r]}`}>
+        <li key={i} className={`flex h-6 w-6 items-center justify-center rounded text-xs font-semibold ${formStyle[r]}`}>
           <span aria-hidden="true">{r}</span>
           <span className="sr-only">{formName[r]}</span>
         </li>
@@ -48,7 +48,7 @@ export const FormDots = ({ form }: { form: ("W" | "L" | "D")[] }) =>
   )
 
 export const Avatar = ({ username, className = "h-7 w-7 text-xs" }: { username: string; className?: string }) => (
-  <span className={`flex shrink-0 items-center justify-center rounded-full bg-surface-2 font-bold text-text uppercase ${className}`} aria-hidden="true">
+  <span className={`flex shrink-0 items-center justify-center rounded-full bg-surface-2 font-semibold text-text uppercase ${className}`} aria-hidden="true">
     {username.slice(0, 2)}
   </span>
 )

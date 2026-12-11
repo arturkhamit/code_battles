@@ -66,7 +66,7 @@ export const CatalogFilters = ({ params, update, facets }: Props) => {
         >
           <Icon name="filter" />
           <span className="max-sm:sr-only">Filters</span>
-          {panelCount > 0 && <span className="num rounded-full bg-accent px-1.5 text-[11px] font-bold text-bg">{panelCount}</span>}
+          {panelCount > 0 && <span className="num rounded-full bg-accent px-1.5 text-xs font-semibold text-bg">{panelCount}</span>}
         </button>
       </div>
 

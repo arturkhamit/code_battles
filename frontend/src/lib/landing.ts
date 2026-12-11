@@ -44,8 +44,18 @@ export const DUEL = {
     { input: "11\n00000000008", expected: "1" },
     { input: "11\n31415926535", expected: "0" },
   ],
+  /** the same solution in both judged languages */
   you: {
-    code: ['n = int(input())', 's = input()', '# each needs 11 cards and an 8', 'print(min(s.count("8"), n // 11))'],
+    python: ["n = int(input())", "s = input()", "# each needs 11 cards and an 8", 'print(min(s.count("8"), n // 11))'],
+    cpp: [
+      "#include <bits/stdc++.h>",
+      "using namespace std;",
+      "int main() {",
+      "    int n; string s; cin >> n >> s;",
+      "    long eights = count(s.begin(), s.end(), '8');",
+      "    cout << min(eights, n / 11L);",
+      "}",
+    ],
   },
   /** both programs, run on a test's input: the same arithmetic as the Python above */
   answer: (input: string) => {
@@ -59,12 +69,3 @@ export const DUEL = {
   },
   durationS: 30 * 60,
 } as const
-
-export const LEAGUES = [
-  { label: "Bronze", at: 800 },
-  { label: "Silver", at: 1100 },
-  { label: "Gold", at: 1400 },
-  { label: "Platinum", at: 1700 },
-  { label: "Diamond", at: 2000 },
-  { label: "Master", at: 2300 },
-] as const

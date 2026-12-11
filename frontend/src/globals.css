@@ -7,6 +7,24 @@
   /* UI text in Inter (optical sizes: tighter display cuts for big headings), code and figures in JetBrains Mono */
   --font-sans: "Inter Variable", "Segoe UI", system-ui, sans-serif;
   --font-mono: "JetBrains Mono Variable", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  /* The type scale, one role per size:
+     xs 13/18 captions, hints, table heads, small buttons · sm 14/20 controls, labels, tables · read 15/24 running text
+     base 16 card titles · lg 18 dialog titles, league badges, landing copy · 2xl 24/32 page titles and figures
+     title, display: the landing's two headline sizes.
+     Weights: 400 text, 500 labels, 600 titles, figures and buttons; no 700, light type on dark already looks heavier.
+     Mono is for what a program reads or writes (code, input, output, logs, links); every other number is Inter with .num. */
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: calc(18 / 13);
+  --text-read: 0.9375rem;
+  --text-read--line-height: 1.6;
+  --text-title: clamp(1.5rem, 2.8vw, 2.5rem);
+  --text-title--line-height: 1.15;
+  --text-title--letter-spacing: -0.02em;
+  --text-title--font-weight: 600;
+  --text-display: clamp(2.75rem, 6.4vw, 6.5rem);
+  --text-display--line-height: 0.95;
+  --text-display--letter-spacing: -0.04em;
+  --text-display--font-weight: 600;
   --color-bg: #121520;
   /* secondary text: #8a91ad is 5.3:1 on sub-alt and 5.8:1 on bg (the old #676e8a was 3.5:1) */
   --color-sub: #8a91ad;

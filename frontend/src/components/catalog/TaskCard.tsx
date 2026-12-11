@@ -12,7 +12,7 @@ export const TaskCardBody = ({ task }: { task: TaskListItem }) => {
   return (
     <>
       <span className="flex w-full items-start gap-2">
-        <span className="num pt-px font-mono text-xs text-sub">{task.id}</span>
+        <span className="num pt-px text-xs text-sub">{task.id}</span>
         <span className="line-clamp-2 min-w-0 flex-1 text-sm font-medium [overflow-wrap:anywhere] text-text">{task.name}</span>
       </span>
       {task.excerpt && <span className="line-clamp-2 text-xs leading-relaxed text-sub">{task.excerpt}</span>}

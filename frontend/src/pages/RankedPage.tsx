@@ -51,7 +51,7 @@ const SearchingCard = ({ status, onCancel }: { status: QueueStatus | null; onCan
   return (
     <Card variant="highlight" title="Searching for a match" aria-label="Searching for a match">
       <div className="flex flex-col gap-4">
-        <p className="num font-mono text-4xl font-bold text-text" role="timer" aria-label="Time in the queue">
+        <p className="num text-4xl font-semibold tracking-tight text-text" role="timer" aria-label="Time in the queue">
           {clock(waited)}
         </p>
         {/* announced when it changes (every 2 s at most), the clock above is not */}

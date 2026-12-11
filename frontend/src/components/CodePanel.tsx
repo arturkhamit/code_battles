@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react"
+import { useCallback, useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from "react"
 import type { BattlePhase, Language, SubmitStatus } from "../types/battle"
 import { Button } from "./ui/Button"
+import { Fold } from "./ui/Fold"
 import { Icon } from "./ui/Icon"
 import { Segmented } from "./ui/Segmented"
 import { Splitter } from "./ui/Splitter"
-import { TestsBar } from "./ui/TestsBar"
+import { VerdictPanel, type Sent } from "./VerdictPanel"
 
 type CodePanelProps = {
   phase: BattlePhase
@@ -42,47 +43,6 @@ const write = (key: string, value: string) => {
   }
 }
 
-type Sent = { language: Language; lines: number }
-
-/**
- * While the judge runs: a short terminal-style log (after kokonut ui's 21st.dev AI Loading State).
- * The judge reports nothing until the verdict, so every line is a fact: what was sent, the time it has taken.
- */
-const JudgingLog = ({ sent }: { sent: Sent | null }) => {
-  const [seconds, setSeconds] = useState(0)
-  useEffect(() => {
-    const t = setInterval(() => setSeconds((s) => s + 1), 1000)
-    return () => clearInterval(t)
-  }, [])
-  const lines = [
-    sent && `sent ${sent.lines} ${sent.lines === 1 ? "line" : "lines"} of ${sent.language === "cpp" ? "C++17" : "Python 3"}`,
-    sent?.language === "cpp" ? "compiling, then running the tests" : "running the tests",
-    seconds >= 6 && "still running: each test may use its full time limit",
-  ].filter((l): l is string => Boolean(l))
-  return (
-    <>
-      <span className="flex items-center gap-2 font-semibold">
-        <svg viewBox="0 0 16 16" className="h-4 w-4 shrink-0 motion-safe:animate-spin" fill="none" aria-hidden="true">
-          <circle cx="8" cy="8" r="6" stroke="currentColor" strokeOpacity="0.25" strokeWidth="2" />
-          <path d="M14 8a6 6 0 0 0-6-6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-        </svg>
-        Judging your code
-        <span className="num ml-auto font-mono text-xs font-normal text-sub" aria-hidden="true">
-          {seconds} s
-        </span>
-      </span>
-      <ol className="mt-2 flex flex-col gap-1 rounded-md bg-bg px-2 py-1.5 font-mono text-xs" aria-hidden="true">
-        {lines.map((l, i) => (
-          <li key={l} className="flex gap-3 transition-[opacity,translate] duration-300 ease-out starting:translate-y-1 starting:opacity-0 motion-reduce:transition-none">
-            <span className="num w-3 text-right text-sub select-none">{i + 1}</span>
-            <span className="text-text">{l}</span>
-          </li>
-        ))}
-      </ol>
-    </>
-  )
-}
-
 /** one line for the folded output, so a verdict is never hidden entirely */
 const summary = (status: SubmitStatus, isSpectator: boolean, idleText: string): { text: string; tone: string } => {
   if (isSpectator) return { text: "Spectating", tone: "text-sub" }
@@ -90,51 +50,6 @@ const summary = (status: SubmitStatus, isSpectator: boolean, idleText: string): 
   if (status.kind === "accepted") return { text: status.message, tone: "text-main" }
   if (status.kind === "wrong" || status.kind === "error") return { text: status.message, tone: "text-error" }
   return { text: idleText, tone: "text-sub" }
-}
-
-const VerdictPanel = ({ status, isSpectator, idleText, sent }: { status: SubmitStatus; isSpectator: boolean; idleText: string; sent: Sent | null }) => {
-  let tone = "border-input-border text-sub"
-  let body: ReactNode = isSpectator ? "Spectating: you can watch, not submit." : idleText
-  if (!isSpectator && status.kind === "running") {
-    tone = "border-yellow/50 bg-yellow/5 text-yellow"
-    body = (
-      <>
-        <JudgingLog sent={sent} />
-        <div className="mt-3"><TestsBar state="running" /></div>
-      </>
-    )
-  } else if (!isSpectator && status.kind === "accepted") {
-    tone = "border-main/60 bg-main/10 text-main"
-    body = (
-      <>
-        <span className="font-semibold">{status.message}</span>
-        {status.tests && <div className="mt-2"><TestsBar state="passed" passed={status.tests.passed} total={status.tests.total} /></div>}
-        {status.detail && <span className="mt-0.5 block text-xs text-sub">{status.detail}</span>}
-      </>
-    )
-  } else if (!isSpectator && status.kind === "wrong") {
-    tone = "border-error/60 bg-error/10 text-error"
-    body = (
-      <>
-        <span className="font-semibold">{status.message}</span>
-        {status.tests && <div className="mt-2"><TestsBar state="failed" passed={status.tests.passed} total={status.tests.total} /></div>}
-        {status.stats && <span className="mt-0.5 block text-xs text-sub">{status.stats}</span>}
-        {status.detail && (
-          <pre className="mt-2 max-h-40 overflow-auto rounded bg-bg p-2 font-mono text-xs whitespace-pre-wrap text-text">
-            {status.detail}
-          </pre>
-        )}
-      </>
-    )
-  } else if (!isSpectator && status.kind === "error") {
-    tone = "border-error/60 bg-error/10 text-error"
-    body = <span className="whitespace-pre-wrap">{status.message}</span>
-  }
-  return (
-    <div role="status" className={`min-h-full rounded-lg border px-3 py-2 text-sm ${tone}`}>
-      {body}
-    </div>
-  )
 }
 
 export const CodePanel = ({
@@ -298,22 +213,11 @@ export const CodePanel = ({
           return <span role="status" className={`min-w-0 truncate text-xs ${s.tone}`}>{s.text}</span>
         })()}
       </div>
-      {/* folds like the phone menu: the row goes 0fr to 1fr, the verdict fades up a beat later */}
-      <div
-        className={`-mt-1 grid shrink-0 transition-[grid-template-rows] duration-500 ease-unfold motion-reduce:transition-none ${out.open ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}
-        inert={!out.open}
-      >
-        <div className="min-h-0 overflow-hidden">
-          <div
-            id={`${uid}-output`}
-            ref={outRef}
-            style={out.height ? { height: out.height } : undefined}
-            className={`min-h-0 overflow-auto transition-[opacity,transform] duration-[450ms] ease-unfold motion-reduce:transition-none ${out.open ? "translate-y-0 opacity-100 delay-[80ms]" : "translate-y-2 opacity-0"}`}
-          >
-            <VerdictPanel status={submitStatus} isSpectator={isSpectator} sent={sent} idleText={idleText} />
-          </div>
+      <Fold open={out.open} className="-mt-1 shrink-0">
+        <div id={`${uid}-output`} ref={outRef} style={out.height ? { height: out.height } : undefined} className="overflow-auto">
+          <VerdictPanel status={submitStatus} isSpectator={isSpectator} sent={sent} idleText={idleText} />
         </div>
-      </div>
+      </Fold>
 
       <div className="flex flex-col gap-1">
         <Button type="submit" variant="primary" icon="play" disabled={!canSubmit} loading={running} aria-label="Submit code">

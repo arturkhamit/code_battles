@@ -21,7 +21,7 @@ export const LeagueProgress = ({ p }: { p: Pick<PlayerProfile, "rating" | "leagu
           className="num absolute top-0 inline-flex h-7 items-center gap-1.5 rounded-full bg-surface-3 px-2.5 text-xs font-medium whitespace-nowrap text-text"
         >
           {p.league.label}
-          <span className="text-sub">{said}</span>
+          <span className="font-normal text-text/75">{said}</span>
         </span>
       </div>
       <div
@@ -53,7 +53,7 @@ export const LeagueProgress = ({ p }: { p: Pick<PlayerProfile, "rating" | "leagu
 
 export const RatingFigure = ({ p }: { p: Pick<PlayerProfile, "rating" | "provisional" | "league"> }) => (
   <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-    <Rating value={p.rating} provisional={p.provisional} className="font-mono text-4xl font-bold text-text" />
+    <Rating value={p.rating} provisional={p.provisional} className="text-4xl font-semibold tracking-tight text-text" />
     <LeagueBadge league={p.league} />
   </div>
 )

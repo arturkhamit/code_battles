@@ -13,7 +13,7 @@ const Prose = ({ title, children }: { title: string; children: ReactNode }) => {
   return (
     <FloatingCard className="mx-auto w-full max-w-2xl">
       <h1 className="mb-4 text-2xl leading-8 font-semibold text-text">{title}</h1>
-      <div className="flex flex-col gap-3 text-sm leading-relaxed text-text/90 [&_h2]:mt-3 [&_h2]:font-semibold [&_h2]:text-text">{children}</div>
+      <div className="flex flex-col gap-3 text-read text-text/90 [&_h2]:mt-3 [&_h2]:font-semibold [&_h2]:text-text">{children}</div>
     </FloatingCard>
   )
 }
@@ -27,7 +27,7 @@ const ComingSoon = ({ title, text, icon }: { title: string; text: string; icon: 
       </span>
       <Badge>Coming soon</Badge>
       <h1 className="text-2xl leading-8 font-semibold text-text">{title}</h1>
-      <p className="text-sm leading-relaxed text-sub">{text}</p>
+      <p className="text-read text-sub">{text}</p>
       <div className="mt-2 flex flex-wrap gap-2">
         <Link to="/unranked" className={buttonClass("primary")}>Play an unranked battle</Link>
         <Link to="/training" className={buttonClass("secondary")}>Train on problems</Link>
@@ -74,7 +74,7 @@ export const NotFoundPage = () => {
     <div className="flex min-h-dvh flex-col items-center justify-center gap-6 bg-bg p-6 text-center">
       <Wordmark />
       <div className="flex max-w-md flex-col items-center gap-2">
-        <p className="num font-mono text-5xl font-bold text-sub">404</p>
+        <p className="num text-5xl font-semibold tracking-tight text-sub">404</p>
         <h1 className="text-2xl leading-8 font-semibold text-text">This page does not exist</h1>
         <p className="text-sm text-sub">The link may be mistyped, or the page has moved. Battle links look like /battle/42.</p>
       </div>

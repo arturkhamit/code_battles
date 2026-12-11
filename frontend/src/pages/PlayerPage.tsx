@@ -43,7 +43,7 @@ const useRemote = <T,>(load: () => Promise<{ ok: true; data: T } | { ok: false; 
 const Stat = ({ label, children }: { label: string; children: React.ReactNode }) => (
   <div className="min-w-0">
     <dt className="text-xs text-sub">{label}</dt>
-    <dd className="num mt-0.5 font-mono text-2xl font-bold text-text">{children}</dd>
+    <dd className="num mt-0.5 text-2xl font-semibold text-text">{children}</dd>
   </div>
 )
 
@@ -60,7 +60,7 @@ const Header = ({ p }: { p: PlayerProfile }) => (
         </div>
       </div>
       <div className="flex flex-col gap-1.5 sm:items-end">
-        <Rating value={p.rating} provisional={p.provisional} className="font-mono text-5xl leading-none font-bold text-text" />
+        <Rating value={p.rating} provisional={p.provisional} className="text-5xl leading-none font-semibold tracking-tight text-text" />
         <p className="num text-xs text-sub">Peak {p.peak_rating}</p>
       </div>
     </div>
@@ -147,7 +147,7 @@ export const PlayerPage = () => {
     if (e.status === 404 && !e.isHtml) {
       return (
         <EmptyState title="Player not found" className="max-w-xl">
-          There is no player called <span className="font-mono text-text">{username}</span>.
+          There is no player called <span className="font-medium text-text">{username}</span>.
           <div className="mt-3"><Link to="/leaderboard" className={buttonClass("secondary")}>Open the leaderboard</Link></div>
         </EmptyState>
       )

@@ -23,13 +23,13 @@ const HEADING = /^(input|output|examples?|notes?|constraints|explanation|interac
 const Statement = ({ text }: { text: string }) => {
   const blocks = text.replace(/^\s*Problem (description|statement)\.?\s*/i, "").split(/\n\s*\n/)
   return (
-    <div className="flex flex-col gap-3 text-sm leading-relaxed text-text/90">
+    <div className="flex flex-col gap-3 text-read text-text/90">
       {blocks.map((block, i) => {
         const trimmed = block.trim()
         if (!trimmed) return null
         if (HEADING.test(trimmed)) {
           return (
-            <h3 key={i} className="mt-2 text-sm font-semibold text-text">
+            <h3 key={i} className="mt-2 text-read font-semibold text-text">
               {trimmed.replace(/:$/, "")}
             </h3>
           )
@@ -80,7 +80,7 @@ export const TaskPanel = ({ task, item, phase, error, actions }: TaskPanelProps)
     <article className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto" aria-label="Task panel">
       <header className="flex flex-col gap-2">
         <h2 className="text-lg leading-snug font-semibold break-words text-text">
-          <span className="num mr-2 font-mono text-sub">{task.id}</span>
+          <span className="num mr-2 font-medium text-sub">{task.id}</span>
           {task.name}
         </h2>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-sub">

@@ -145,7 +145,7 @@ const ResultCard = ({ result, userId, isSpectator, taskId, ranked, rating, usern
   return (
     <Card variant={variant} aria-label="Battle result" className="gap-3">
       <div>
-        <p className={`flex items-center gap-2 font-mono text-2xl font-bold ${tone}`}>
+        <p className={`flex items-center gap-2 text-2xl font-semibold ${tone}`}>
           <Icon name={icon} className="h-6 w-6" />
           {title}
         </p>
@@ -226,7 +226,7 @@ const BattleView = ({ battleId, role, invite, userId, username }: BattleViewProp
     <div className="flex flex-1 flex-col gap-4 xl:min-h-0">
       <header className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-card-border bg-sub-alt px-4 py-3">
         <h1 className="text-base font-semibold text-text">
-          Battle <span className="num font-mono">#{battleId}</span>
+          Battle <span className="num">#{battleId}</span>
           {type && <span className="ml-2 text-sm font-normal text-sub">{type === "1v1" ? "1v1" : "Group"}</span>}
         </h1>
         <Badge {...phaseTone[state.phase]}>{phaseLabel}</Badge>
@@ -262,10 +262,10 @@ const BattleView = ({ battleId, role, invite, userId, username }: BattleViewProp
           <p className="font-semibold">{state.closed.message}</p>
           <div className="mt-2 flex flex-wrap gap-3 text-xs">
             {state.closed.code === 4409 && role !== "spectator" && !state.ranked && (
-              <Link to={watchLink} className="font-bold underline">Watch as a spectator</Link>
+              <Link to={watchLink} className="font-semibold underline">Watch as a spectator</Link>
             )}
             {state.closed.code === 4001 && (
-              <button type="button" onClick={() => window.location.reload()} className="font-bold underline">Use this tab</button>
+              <button type="button" onClick={() => window.location.reload()} className="font-semibold underline">Use this tab</button>
             )}
             <Link to={state.ranked ? "/ranked" : "/unranked"} className="underline">{state.ranked ? "Back to ranked" : "Back to lobbies"}</Link>
           </div>

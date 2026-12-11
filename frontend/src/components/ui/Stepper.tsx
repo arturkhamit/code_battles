@@ -37,7 +37,7 @@ export const Stepper = ({ value, min, max, onChange, label, unit }: StepperProps
         aria-valuemax={max}
         aria-valuetext={unit ? `${value} ${unit}` : undefined}
         onKeyDown={onKey}
-        className="num flex min-w-14 items-center justify-center px-3 font-mono text-sm font-bold text-text focus-visible:outline-offset-[-2px]"
+        className="num flex min-w-14 items-center justify-center px-3 text-sm font-semibold text-text focus-visible:outline-offset-[-2px]"
       >
         {value}
       </div>

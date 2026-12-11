@@ -97,9 +97,9 @@ export const LoadingButton = ({
   const iconClass = size === "sm" ? "h-3.5 w-3.5" : "h-4 w-4"
   const faces: { key: AsyncActionStatus; text: string; tone: string; icon: ReactNode }[] = [
     { key: "idle", text: children, tone: "", icon: icon && <Icon name={icon} className={iconClass} /> },
-    { key: "pending", text: pendingLabel, tone: "text-sub", icon: <Icon name="refresh" className={`${iconClass} motion-safe:animate-spin`} /> },
+    { key: "pending", text: pendingLabel, tone: "text-text/75", icon: <Icon name="refresh" className={`${iconClass} motion-safe:animate-spin`} /> },
     { key: "success", text: successLabel, tone: "text-main", icon: <Icon name="check" className={iconClass} /> },
-    { key: "error", text: errorLabel, tone: "text-error", icon: <Icon name="x" className={iconClass} /> },
+    { key: "error", text: errorLabel, tone: "", icon: <Icon name="x" className={`${iconClass} text-error`} /> },
   ]
   const label = faces.find((f) => f.key === status)?.text ?? children
 

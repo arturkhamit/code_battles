@@ -16,7 +16,7 @@ const tones: Record<BadgeTone, string> = {
 // lg is about 1.4x md: league badges, the one badge people look for
 const sizes = {
   md: { box: "gap-1 px-2.5 py-0.5 text-xs", icon: "h-3.5 w-3.5" },
-  lg: { box: "gap-1.5 px-3.5 py-1 text-[17px]", icon: "h-5 w-5" },
+  lg: { box: "gap-1.5 px-3.5 py-1 text-lg leading-6", icon: "h-5 w-5" },
 }
 
 export const Badge = ({ tone = "neutral", icon, size = "md", children, className = "" }: { tone?: BadgeTone; icon?: IconName; size?: keyof typeof sizes; children: ReactNode; className?: string }) => (

@@ -4,15 +4,17 @@ import { useAuthContext } from "../../hooks/auth-context"
 import { useMyRating } from "../../hooks/my-rating-context"
 import { Avatar, Rating } from "../rating/parts"
 import { btn, buttonClass } from "../../lib/ui"
+import { Fold } from "../ui/Fold"
 import { Icon } from "../ui/Icon"
+import { MenuButton } from "../ui/MenuButton"
 import { Welcome } from "../guide/Welcome"
 import { Footer } from "./Footer"
 import { Navbar } from "./Navbar"
 
-export const Wordmark = () => (
-  <Link to="/training" className="flex items-center gap-2 rounded-lg">
+export const Wordmark = ({ to = "/training" }: { to?: string }) => (
+  <Link to={to} className="flex items-center gap-2 rounded-lg">
     <Icon name="logo" className="h-6 w-6 text-main" />
-    <span className="font-mono text-lg font-bold text-text sm:text-xl">codebattles</span>
+    <span className="text-xl font-semibold tracking-[-0.03em] text-text">codebattles</span>
   </Link>
 )
 
@@ -86,7 +88,7 @@ export const AppLayout = () => {
                   >
                     <Avatar username={username} />
                     <span className="truncate">{username}</span>
-                    {me && <Rating value={me.rating} provisional={me.provisional} className="font-mono text-xs font-bold text-text" />}
+                    {me && <Rating value={me.rating} provisional={me.provisional} className="font-semibold text-text" />}
                   </Link>
                   <button type="button" onClick={() => logout()} className={`${btn.ghost} px-2 sm:px-3`} aria-label={`Log out ${username}`}>
                     <Icon name="logout" />
@@ -95,33 +97,11 @@ export const AppLayout = () => {
                 </>
               )
             )}
-            <button
-              ref={toggleRef}
-              type="button"
-              onClick={() => setMenuOpen((o) => !o)}
-              aria-expanded={menuOpen}
-              aria-controls="mobile-nav"
-              aria-label={menuOpen ? "Close menu" : "Open menu"}
-              className={`${btn.ghost} px-2 lg:hidden`}
-            >
-              {/* the icon turns a quarter as it swaps, on a slight overshoot (as on arturkhamitov.online) */}
-              <span className={`grid transition-transform duration-[350ms] ease-overshoot motion-reduce:transition-none ${menuOpen ? "rotate-90" : ""}`}>
-                <Icon name={menuOpen ? "x" : "menu"} className="h-5 w-5" />
-              </span>
-            </button>
+            <MenuButton ref={toggleRef} open={menuOpen} onToggle={() => setMenuOpen((o) => !o)} controls="mobile-nav" className="lg:hidden" />
           </div>
         </div>
-        {/* the menu unfolds: its row grows from 0fr to 1fr while the content fades up 8px, a beat later (the fold on arturkhamitov.online) */}
-        <div
-          className={`grid transition-[grid-template-rows] duration-500 ease-unfold motion-reduce:transition-none lg:hidden ${menuOpen ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}
-          inert={!menuOpen}
-        >
-          <div className="min-h-0 overflow-hidden">
-          <nav
-            id="mobile-nav"
-            aria-label="Main"
-            className={`border-t border-card-border/60 py-3 transition-[opacity,transform] duration-[450ms] ease-unfold motion-reduce:transition-none ${menuOpen ? "translate-y-0 opacity-100 delay-[80ms]" : "translate-y-2 opacity-0"}`}
-          >
+        <Fold open={menuOpen} className="lg:hidden">
+          <nav id="mobile-nav" aria-label="Main" className="border-t border-card-border/60 py-3">
             <p className="mb-2 truncate px-3 text-xs text-sub">
               {signedOut ? "Not signed in" : <>Signed in as {username}{me && <> · rating <Rating value={me.rating} provisional={me.provisional} /></>}</>}
             </p>
@@ -130,8 +110,7 @@ export const AppLayout = () => {
               <Link to="/register" className={`${buttonClass("secondary")} mt-2 w-full`}>Create account</Link>
             )}
           </nav>
-          </div>
-        </div>
+        </Fold>
       </header>
 
       <main id="main" className={`flex w-full flex-1 flex-col gap-4 px-4 py-4 sm:px-6 ${workspace ? "xl:min-h-0" : "mx-auto max-w-[79rem] sm:py-6"}`}>

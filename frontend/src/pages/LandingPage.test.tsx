@@ -12,13 +12,14 @@ describe("landing demo duel", () => {
     expect(failed).toEqual([DUEL.rival.failsOn])
   })
 
-  it("Run plays the duel to the end", async () => {
+  it("Submit plays the duel to the end", async () => {
     const user = userEvent.setup()
     render(<MemoryRouter><LandingPage /></MemoryRouter>)
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("codebattles")
-    await user.click(screen.getByRole("button", { name: "Run" }))
-    expect(await screen.findByText(`Accepted ${DUEL.tests}/${DUEL.tests}`, {}, { timeout: 4000 })).toBeTruthy()
+    await user.click(screen.getByRole("button", { name: "Submit" }))
+    expect(await screen.findByText("You won!", {}, { timeout: 4000 })).toBeTruthy()
+    expect(screen.getAllByRole("progressbar", { name: "Tests passed" }).map((b) => b.getAttribute("aria-valuetext"))).toContain(`${DUEL.tests} of ${DUEL.tests} tests passed`)
     expect(screen.getByText(`Wrong answer on test ${DUEL.rival.failsOn}`)).toBeTruthy()
-    expect(screen.getByRole("button", { name: "Run again" })).toBeTruthy()
+    expect(screen.getByRole("button", { name: "Submit again" })).toBeTruthy()
   })
 })

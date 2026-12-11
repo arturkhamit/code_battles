@@ -17,7 +17,7 @@ export const Timer = ({ label, time, urgent = false }: TimerProps) => (
   <span
     role="timer"
     aria-label={label}
-    className={`num inline-flex h-8 items-center gap-1.5 rounded-full px-3 font-mono text-base font-bold transition-colors duration-300 ${
+    className={`num inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-base font-semibold transition-colors duration-300 ${
       urgent ? "bg-error/12 text-error ring-1 ring-error/30 ring-inset" : "bg-surface-2 text-text ring-1 ring-card-border ring-inset"
     }`}
   >

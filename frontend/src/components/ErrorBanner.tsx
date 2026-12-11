@@ -31,7 +31,7 @@ export const ErrorBanner = ({ error, onDismiss }: ErrorBannerProps) => (
     <button
       type="button"
       onClick={onDismiss}
-      className="shrink-0 rounded-md px-2 py-1 text-xs font-bold text-error transition hover:bg-error/20"
+      className="shrink-0 rounded-md px-2 py-1 text-xs font-semibold text-error transition hover:bg-error/20"
       aria-label="Dismiss error"
       tabIndex={0}
     >
