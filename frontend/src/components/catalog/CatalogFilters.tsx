@@ -46,7 +46,7 @@ const FilterChip = ({ active, count, onClick, children }: { active: boolean; cou
         strokeWidth={1.3}
         strokeLinecap="round"
         aria-hidden="true"
-        className={`col-start-1 row-start-1 h-4.5 w-4.5 -rotate-45 scale-50 opacity-0 transition-[opacity,scale,rotate] duration-[350ms] ease-overshoot motion-reduce:transition-none ${active ? crossOn : ""}`}
+        className={`col-start-1 row-start-1 h-3.75 w-3.75 -rotate-45 scale-50 opacity-0 transition-[opacity,scale,rotate] duration-[350ms] ease-overshoot motion-reduce:transition-none ${active ? crossOn : ""}`}
       >
         <circle cx="9" cy="9" r="8.2" />
         <path d="M5 9h8M9 5v8" />
