@@ -1,7 +1,8 @@
 import { useEffect, useRef } from "react"
 import { useCatalogParams } from "../../hooks/use-catalog-params"
-import { useFacets, useTaskCatalog } from "../../hooks/use-task-catalog"
+import { CATALOG_PAGE, useFacets, useTaskCatalog } from "../../hooks/use-task-catalog"
 import { activeFilterCount } from "../../lib/tasks"
+import { turn } from "../../lib/ui"
 import type { TaskListItem } from "../../types/task"
 import { Button } from "../ui/Button"
 import { EmptyState } from "../ui/EmptyState"
@@ -83,8 +84,8 @@ export const TaskCatalog = ({ selectedId, onSelect, onFirstPage }: Props) => {
           </li>
         )}
 
-        {current?.items.map((task) => (
-          <li key={task.id}>
+        {current?.items.map((task, i) => (
+          <li key={task.id} style={turn(i % CATALOG_PAGE)} className="block-in">
             <TaskCard task={task} selected={task.id === selectedId} onSelect={onSelect} />
           </li>
         ))}

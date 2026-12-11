@@ -71,7 +71,7 @@ const Header = ({ p }: { p: PlayerProfile }) => (
 )
 
 const Stats = ({ p }: { p: PlayerProfile }) => (
-  <Card title="Statistics">
+  <Card order={1} title="Statistics">
     <dl className="grid grid-cols-3 gap-x-6 gap-y-4 sm:grid-cols-5">
       <Stat label="Games">{p.games}</Stat>
       <Stat label="Wins">{p.wins}</Stat>
@@ -89,10 +89,10 @@ const Stats = ({ p }: { p: PlayerProfile }) => (
 const History = ({ username }: { username: string }) => {
   const h = useRemote(() => fetchHistory(username, 100), [username])
   return (
-    <Card title="Rating history">
+    <Card order={2} title="Rating history">
       {!h.value && <Skeleton className="h-48 rounded-lg" />}
       {h.value && "error" in h.value && <LoadError error={h.value.error} what="The rating chart" onRetry={h.retry} />}
-      {h.value && "data" in h.value && <RatingChart points={h.value.data.points as HistoryPoint[]} />}
+      {h.value && "data" in h.value && <div className="block-in"><RatingChart points={h.value.data.points as HistoryPoint[]} /></div>}
     </Card>
   )
 }
@@ -104,7 +104,7 @@ const Matches = ({ username }: { username: string }) => {
   const m = useRemote(() => fetchMatches(username, MATCHES, page * MATCHES), [username, page])
   const data = m.value && "data" in m.value ? m.value.data : null
   return (
-    <Card title="Matches">
+    <Card order={3} title="Matches">
       {!m.value && (
         <div className="flex flex-col gap-2" aria-busy="true" aria-label="Loading matches">
           {[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-14 rounded-lg" />)}

@@ -143,7 +143,7 @@ const ResultCard = ({ result, userId, isSpectator, taskId, ranked, rating, usern
   const icon: IconName = won ? "trophy" : draw ? "shield" : "swords"
   const tone = won ? "text-win" : draw ? "text-draw" : isSpectator ? "text-text" : "text-loss"
   return (
-    <Card variant={variant} aria-label="Battle result" className="animate-appear gap-3">
+    <Card variant={variant} aria-label="Battle result" className="gap-3">
       <div>
         <p className={`flex items-center gap-2 text-2xl font-semibold ${tone}`}>
           <Icon name={icon} className="h-6 w-6" />
@@ -224,7 +224,7 @@ const BattleView = ({ battleId, role, invite, userId, username }: BattleViewProp
 
   return (
     <div className="flex flex-1 flex-col gap-4 xl:min-h-0">
-      <header className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-card-border bg-sub-alt px-4 py-3">
+      <header className="block-in flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-card-border bg-sub-alt px-4 py-3">
         <h1 className="text-base font-semibold text-text">
           Battle <span className="num">#{battleId}</span>
           {type && <span className="ml-2 text-sm font-normal text-sub">{type === "1v1" ? "1v1" : "Group"}</span>}
@@ -274,11 +274,11 @@ const BattleView = ({ battleId, role, invite, userId, username }: BattleViewProp
       {state.error && <ErrorBanner error={state.error} onDismiss={battle.clearError} />}
 
       <Panes id="battle" initial={[32, 46, 22]} min={[18, 30, 14]} labels={["the task", "your solution", "the battle log"]} className="grid flex-1 grid-cols-1 gap-4 lg:grid-cols-[1fr_1.3fr] xl:min-h-[30rem]">
-        <FloatingCard aria-label="Task" className="max-h-[70dvh] lg:max-h-none xl:min-h-0">
+        <FloatingCard order={1} aria-label="Task" className="max-h-[70dvh] lg:max-h-none xl:min-h-0">
           <TaskPanel task={taskInfo} phase={state.phase} />
         </FloatingCard>
 
-        <FloatingCard aria-label="Your solution" className="gap-4 xl:min-h-0">
+        <FloatingCard order={2} aria-label="Your solution" className="gap-4 xl:min-h-0">
           {state.phase === "lobby" && (
             <LobbyCard state={state} battleId={battleId} inviteCode={inviteCode} onStart={battle.handleStart} />
           )}
@@ -294,7 +294,7 @@ const BattleView = ({ battleId, role, invite, userId, username }: BattleViewProp
           />
         </FloatingCard>
 
-        <FloatingCard title="Battle log" className="min-h-80 lg:col-span-2 xl:col-span-1 xl:min-h-0">
+        <FloatingCard order={3} title="Battle log" className="min-h-80 lg:col-span-2 xl:col-span-1 xl:min-h-0">
           <LogPanel logs={state.logs} phase={state.phase} onSendChat={battle.handleChat} />
         </FloatingCard>
       </Panes>

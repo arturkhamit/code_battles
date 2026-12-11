@@ -8,6 +8,6 @@ export const PageHeader = ({ title, children, actions }: { title: string; childr
       <h1 className="text-2xl leading-8 font-semibold text-text"><Words>{title}</Words></h1>
       {children && <p className="mt-1 max-w-prose text-sm text-sub"><Words>{children}</Words></p>}
     </div>
-    {actions}
+    {actions && <div className="block-in">{actions}</div>}
   </header>
 )

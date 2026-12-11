@@ -1,6 +1,6 @@
 import { useState, type InputHTMLAttributes, type ReactNode } from "react"
 import { Link } from "react-router-dom"
-import { inputClass } from "../lib/ui"
+import { inputClass, turn } from "../lib/ui"
 import { Icon } from "./ui/Icon"
 import { Words } from "./ui/Words"
 
@@ -10,12 +10,12 @@ export const AuthShell = ({ title, subtitle, children, footer }: { title: string
       <Icon name="logo" className="h-7 w-7 text-main" />
       <span className="font-mono text-2xl font-bold text-text">codebattles</span>
     </Link>
-    <main className="w-full max-w-sm rounded-xl border border-card-border bg-sub-alt p-5 sm:p-8">
+    <main className="block-in w-full max-w-sm rounded-xl border border-card-border bg-sub-alt p-5 sm:p-8">
       <h1 className="text-2xl leading-8 font-semibold text-text"><Words>{title}</Words></h1>
       <p className="mt-1 text-sm text-sub"><Words>{subtitle}</Words></p>
       {children}
     </main>
-    <p className="text-sm text-sub">{footer}</p>
+    <p style={turn(2)} className="block-in text-sm text-sub">{footer}</p>
   </div>
 )
 

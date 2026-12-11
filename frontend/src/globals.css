@@ -190,9 +190,10 @@ dialog::backdrop {
   animation: word 500ms var(--ease-unfold) backwards;
   animation-delay: calc(var(--word-start, 0ms) + var(--w) * 14ms);
 }
+/* a block (a card, a row, a part of a statement) comes into focus like the words do; --i is its turn */
 .block-in {
   animation: word 500ms var(--ease-unfold) backwards;
-  animation-delay: calc(var(--i) * 50ms);
+  animation-delay: calc(var(--i, 0) * 50ms);
 }
 /* in a closed Fold they wait, and play when it opens */
 [inert] .word {

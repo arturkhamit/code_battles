@@ -17,7 +17,7 @@ import { useGuide } from "../hooks/use-guide"
 import { usePageTitle } from "../hooks/use-page-title"
 import type { ApiError } from "../lib/api"
 import { fetchLeaderboard } from "../lib/ratings"
-import { inputClass } from "../lib/ui"
+import { inputClass, turn } from "../lib/ui"
 import type { LeaderboardPage as Board } from "../types/rating"
 
 const PAGE = 20
@@ -121,14 +121,14 @@ export const LeaderboardPage = () => {
       </Card>
 
       {authed && board && !loading && (board.me && !meOnPage ? (
-        <aside aria-label="Your place" data-tour="leaderboard-me" className="sticky bottom-3 z-10 flex items-center gap-3 rounded-xl border border-accent/50 bg-sub-alt px-4 py-3 shadow-lg shadow-black/40 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+        <aside aria-label="Your place" data-tour="leaderboard-me" style={turn(4)} className="block-in sticky bottom-3 z-10 flex items-center gap-3 rounded-xl border border-accent/50 bg-sub-alt px-4 py-3 shadow-lg shadow-black/40 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
           <span className="num text-sm text-sub">{board.me.rank == null ? "—" : `#${board.me.rank}`}</span>
           <Link to={`/players/${encodeURIComponent(me)}`} className="min-w-0 flex-1 truncate font-medium text-text hover:text-accent hover:underline">{me} <span className="text-xs font-normal text-sub">(you)</span></Link>
           <span className="num text-xs text-sub">{board.me.games} games</span>
           <Rating value={board.me.rating} provisional={myRating?.provisional} className="text-lg font-semibold text-text" />
         </aside>
       ) : !board.me && !filtered ? (
-        <p data-tour="leaderboard-me" className="text-sm text-sub">You are not on the list yet: <Link to="/ranked" className="text-accent hover:underline">play 3 ranked games</Link>.</p>
+        <p data-tour="leaderboard-me" style={turn(4)} className="block-in text-sm text-sub">You are not on the list yet: <Link to="/ranked" className="text-accent hover:underline">play 3 ranked games</Link>.</p>
       ) : null)}
       {guide.tour}
     </div>

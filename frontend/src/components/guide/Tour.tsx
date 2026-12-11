@@ -139,6 +139,7 @@ export const Tour = ({ steps, onClose }: { steps: TourStep[]; onClose: () => voi
     place()
     window.addEventListener("resize", place)
     window.addEventListener("scroll", place, true)
+    document.addEventListener("animationend", place) // a card that was still coming in is at its place now
     const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(place)
     observer?.observe(document.body)
     observer?.observe(card)
@@ -146,6 +147,7 @@ export const Tour = ({ steps, onClose }: { steps: TourStep[]; onClose: () => voi
     return () => {
       window.removeEventListener("resize", place)
       window.removeEventListener("scroll", place, true)
+      document.removeEventListener("animationend", place)
       observer?.disconnect()
     }
   }, [step])

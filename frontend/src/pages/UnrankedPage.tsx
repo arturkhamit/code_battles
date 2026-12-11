@@ -381,7 +381,7 @@ export const UnrankedPage = () => {
         </Card>
 
         <div data-tour="unranked-join" className="flex flex-col gap-4">
-          <Card title="Join a battle">
+          <Card order={1} title="Join a battle">
             <form onSubmit={handleJoin} className="flex gap-2">
               <input
                 type="text"

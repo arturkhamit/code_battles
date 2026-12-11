@@ -62,7 +62,7 @@ export const TaskPanel = ({ task, item, phase, error, actions }: TaskPanelProps)
 
   return (
     <article className="quiet-scroll flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto" aria-label="Task panel" onScroll={showScrollbar}>
-      <header className="flex flex-col gap-2">
+      <header className="block-in flex flex-col gap-2">
         <h2 className="text-lg leading-snug font-semibold break-words text-text">
           <span className="num mr-2 font-medium text-sub">{task.id}</span>
           <Words key={task.id}>{task.name}</Words>

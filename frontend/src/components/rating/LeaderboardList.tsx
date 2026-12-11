@@ -1,4 +1,5 @@
 import { winRate } from "../../lib/rating"
+import { turn } from "../../lib/ui"
 import type { LeaderboardRow } from "../../types/rating"
 import { Avatar, LeagueBadge, PlayerLink, Rating } from "./parts"
 
@@ -37,8 +38,8 @@ const Table = ({ rows, me }: { rows: LeaderboardRow[]; me: string }) => (
         </tr>
       </thead>
       <tbody>
-        {rows.map((r) => (
-          <tr key={r.username} data-tour={r.username === me ? "leaderboard-me" : undefined} className={`border-t border-card-border transition-colors duration-150 ${r.username === me ? "bg-accent/10" : "hover:bg-surface-2/60"}`} aria-current={r.username === me ? "true" : undefined}>
+        {rows.map((r, i) => (
+          <tr key={r.username} data-tour={r.username === me ? "leaderboard-me" : undefined} style={turn(i)} className={`block-in border-t border-card-border transition-colors duration-150 ${r.username === me ? "bg-accent/10" : "hover:bg-surface-2/60"}`} aria-current={r.username === me ? "true" : undefined}>
             <td className="px-3 py-2 text-center"><RankChip rank={r.rank} /></td>
             <th scope="row" className="px-3 py-2.5 font-normal">
               <span className="flex items-center gap-2">
@@ -61,8 +62,8 @@ const Table = ({ rows, me }: { rows: LeaderboardRow[]; me: string }) => (
 /** Phones: a row is a card; the same data as the table, which is hidden there. */
 const Cards = ({ rows, me }: { rows: LeaderboardRow[]; me: string }) => (
   <ol data-tour="leaderboard-list" className="flex flex-col gap-2 md:hidden" aria-label="Players ranked by rating">
-    {rows.map((r) => (
-      <li key={r.username} data-tour={r.username === me ? "leaderboard-me" : undefined} className={`flex items-center gap-3 rounded-lg px-3 py-2.5 ${r.username === me ? "bg-accent/10 ring-1 ring-accent/40" : "bg-surface-2"}`}>
+    {rows.map((r, i) => (
+      <li key={r.username} data-tour={r.username === me ? "leaderboard-me" : undefined} style={turn(i)} className={`block-in flex items-center gap-3 rounded-lg px-3 py-2.5 ${r.username === me ? "bg-accent/10 ring-1 ring-accent/40" : "bg-surface-2"}`}>
         <span className="shrink-0 text-sm"><RankChip rank={r.rank} /></span>
         <div className="min-w-0 flex-1">
           {/* a name identifies the player: it wraps, never truncates; the highlighted card already says "you" */}

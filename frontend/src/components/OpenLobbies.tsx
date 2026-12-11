@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react"
 import { Link } from "react-router-dom"
 import { fetchOpenBattles, rememberBattle } from "../lib/battles"
-import { buttonClass } from "../lib/ui"
+import { buttonClass, turn } from "../lib/ui"
 import type { ApiErrorState, OpenBattle } from "../types/battle"
 import { FloatingCard } from "./layout/FloatingCard"
 import { Badge } from "./ui/Badge"
@@ -54,6 +54,7 @@ export const OpenLobbies = () => {
 
   return (
     <FloatingCard
+      order={2}
       title="Open lobbies"
       aside={
         <Button
@@ -85,8 +86,8 @@ export const OpenLobbies = () => {
         </EmptyState>
       )}
       <ul className="flex flex-col gap-2">
-        {page?.results.map((b) => (
-          <li key={b.id} className="flex flex-col gap-1.5 rounded-lg bg-surface-2 p-3" data-testid="lobby">
+        {page?.results.map((b, i) => (
+          <li key={b.id} style={turn(i)} className="block-in flex flex-col gap-1.5 rounded-lg bg-surface-2 p-3" data-testid="lobby">
             <div className="flex items-start justify-between gap-2">
               <span className="line-clamp-2 min-w-0 text-sm font-medium break-words text-text">
                 {b.task.name ?? `Task ${b.task.id}`}

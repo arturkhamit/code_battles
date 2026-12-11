@@ -49,7 +49,7 @@ const SearchingCard = ({ status, onCancel }: { status: QueueStatus | null; onCan
   const waited = useWaited(status)
   const size = status?.queue_size
   return (
-    <Card variant="highlight" title="Searching for a match" aria-label="Searching for a match" className="animate-appear">
+    <Card variant="highlight" title="Searching for a match" aria-label="Searching for a match">
       <div className="flex flex-col gap-4">
         <p className="num text-4xl font-semibold tracking-tight text-text" role="timer" aria-label="Time in the queue">
           {clock(waited)}
@@ -91,7 +91,7 @@ const RecentMatches = ({ username }: { username: string }) => {
     }
   }, [username, tick])
   return (
-    <Card data-tour="ranked-recent" title="Recent matches" aside={<Link to={`/players/${encodeURIComponent(username)}`} className="text-sm text-accent hover:underline">All matches</Link>}>
+    <Card order={2} data-tour="ranked-recent" title="Recent matches" aside={<Link to={`/players/${encodeURIComponent(username)}`} className="text-sm text-accent hover:underline">All matches</Link>}>
       {!state && (
         <div className="flex flex-col gap-2" aria-busy="true" aria-label="Loading matches">
           {[0, 1, 2].map((i) => <Skeleton key={i} className="h-14 rounded-lg" />)}
@@ -149,7 +149,7 @@ export const RankedPage = () => {
         <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(20rem,26rem)_1fr]">
           <div className="flex flex-col gap-4">
             {me?.active_battle_id && !busy && (
-              <Card variant="highlight" className="animate-appear gap-2">
+              <Card variant="highlight" className="gap-2">
                 <p className="text-sm text-text">You have a battle in progress.</p>
                 <div><Link to={`/battle/${me.active_battle_id}`} className={buttonClass("primary")}>Return to battle</Link></div>
               </Card>
@@ -193,7 +193,7 @@ export const RankedPage = () => {
               </Card>
             )}
 
-            <Card data-tour="ranked-rating" title="Your rating">
+            <Card order={1} data-tour="ranked-rating" title="Your rating">
               {!me && !meError && (
                 <div className="flex flex-col gap-3" aria-busy="true" aria-label="Loading your rating">
                   <Skeleton className="h-10 w-40" />
@@ -202,7 +202,7 @@ export const RankedPage = () => {
               )}
               {meError && !me && <LoadError error={meError} what="Ranked" onRetry={refresh} />}
               {me && (
-                <div className="flex flex-col gap-3">
+                <div className="block-in flex flex-col gap-3">
                   <RatingFigure p={me} />
                   <LeagueProgress p={me} />
                   <p className="text-xs text-sub">

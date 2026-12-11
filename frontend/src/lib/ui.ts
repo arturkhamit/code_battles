@@ -1,3 +1,5 @@
+import type { CSSProperties } from "react"
+
 // One set of control styles for every screen: 40px controls (44px on touch), 8px radius.
 const control = "inline-flex min-h-10 items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold transition-[background-color,color,transform] duration-150 ease-out select-none active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100 pointer-coarse:min-h-11"
 
@@ -54,3 +56,6 @@ export const difficultyDot: Record<string, string> = {
   hard: "bg-error",
   unknown: "bg-sub",
 }
+
+/** The turn of a .block-in among the blocks that appear together; a long list does not keep its last rows waiting. */
+export const turn = (i: number): CSSProperties => ({ "--i": Math.min(i, 10) }) as CSSProperties

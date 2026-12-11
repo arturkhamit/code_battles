@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom"
 import { formatDate, ordinal, resultLabel } from "../../lib/rating"
+import { turn } from "../../lib/ui"
 import type { MatchResult, MatchRow } from "../../types/rating"
 import { Badge, type BadgeTone } from "../ui/Badge"
 import type { IconName } from "../ui/Icon"
@@ -15,10 +16,10 @@ const resultStyle: Record<MatchResult, { tone: BadgeTone; icon: IconName }> = {
 /** own: the matches of the signed-in user, whose battle opens with its result (only a participant may see it; a ranked battle is closed to spectators). */
 export const MatchList = ({ matches, own = false }: { matches: MatchRow[]; own?: boolean }) => (
   <ul className="flex flex-col gap-2">
-    {matches.map((m) => {
+    {matches.map((m, i) => {
       const style = resultStyle[m.result] ?? { tone: "neutral" as const, icon: "dot" as const }
       return (
-        <li key={m.battle_id} className="flex flex-wrap items-center gap-x-4 gap-y-1.5 rounded-lg bg-surface-2 px-3 py-2.5" data-testid="match">
+        <li key={m.battle_id} style={turn(i)} className="block-in flex flex-wrap items-center gap-x-4 gap-y-1.5 rounded-lg bg-surface-2 px-3 py-2.5" data-testid="match">
           <Badge tone={style.tone} icon={style.icon} className="w-[4.5rem] justify-center">
             {resultLabel[m.result] ?? m.result}
           </Badge>

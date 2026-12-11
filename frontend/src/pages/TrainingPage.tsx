@@ -164,7 +164,7 @@ export const TrainingPage = () => {
       />
 
       <Panes id="training" initial={[42, 58]} min={[25, 35]} labels={["the problem", "your solution"]} className={`grid min-h-0 min-w-0 grid-cols-1 gap-4 ${taskId ? "" : "max-lg:hidden"}`}>
-        <FloatingCard aria-label="Problem statement" className="min-h-0">
+        <FloatingCard order={1} aria-label="Problem statement" className="min-h-0">
           <Button variant="ghost" icon="back" onClick={() => update({ task: null })} className="-ml-2 mb-2 self-start px-2 lg:hidden">
             All problems
           </Button>
@@ -192,7 +192,7 @@ export const TrainingPage = () => {
           )}
         </FloatingCard>
 
-        <FloatingCard data-tour="training-editor" title="Your solution" className="min-h-[28rem] xl:min-h-0">
+        <FloatingCard order={2} data-tour="training-editor" title="Your solution" className="min-h-[28rem] xl:min-h-0">
           <CodePanel
             key={selectedId ?? "none"}
             phase="active"
