@@ -10,6 +10,7 @@ import { Button } from "../components/ui/Button"
 import { Card } from "../components/ui/Card"
 import { ErrorState } from "../components/ui/ErrorState"
 import { Field } from "../components/ui/Field"
+import { Fold } from "../components/ui/Fold"
 import { FormSection } from "../components/ui/FormSection"
 import { Icon } from "../components/ui/Icon"
 import { LoadingButton } from "../components/ui/LoadingButton"
@@ -89,7 +90,7 @@ const ChosenTask = ({ id, chosen, onBrowse, onRead }: { id: number | null; chose
   if (!chosen) return <Skeleton className="h-28 self-stretch rounded-lg" />
   if (!chosen.item) return <ErrorState message={chosen.error ?? "The task could not load."} />
   return (
-    <div className="flex flex-col gap-3 self-stretch rounded-lg bg-surface-2 p-3 sm:p-4" data-testid="chosen-task">
+    <div className="flex animate-appear flex-col gap-3 self-stretch rounded-lg bg-surface-2 p-3 sm:p-4" data-testid="chosen-task">
       <div className="flex flex-col gap-1.5">
         <TaskCardBody task={chosen.item} />
       </div>
@@ -214,7 +215,7 @@ export const UnrankedPage = () => {
               </div>
               <ChosenTask id={taskId} chosen={chosen} onBrowse={() => openPicker("list")} onRead={() => openPicker("statement")} />
               {filtered && (
-                <p id="random-scope" className="text-xs text-sub">
+                <p id="random-scope" className="animate-appear text-xs text-sub">
                   Random picks from {filterSummary(params)} (the catalog filters).{" "}
                   <button type="button" onClick={() => openPicker("list")} className="text-accent hover:underline">
                     Change
@@ -222,6 +223,7 @@ export const UnrankedPage = () => {
                 </p>
               )}
               {idOpen ? (
+                <div className="animate-appear">
                 <Field id="task" label="Task ID" errors={taskErrors} help="Or type the task number.">
                   <DebouncedInput
                     name="task"
@@ -235,6 +237,7 @@ export const UnrankedPage = () => {
                     {...describedBy("task", true, taskErrors)}
                   />
                 </Field>
+                </div>
               ) : (
                 <>
                   {taskErrors && (
@@ -267,8 +270,9 @@ export const UnrankedPage = () => {
                     ]}
                     fit
                   />
-                  {battleType === "group" && (
-                    <div className="flex flex-col gap-1.5">
+                  {/* -mt/pt: the gap is part of what folds; -mx/px: room for the focus ring */}
+                  <Fold open={battleType === "group"} className="-mx-1 -mt-3 -mb-1">
+                    <div className="flex flex-col gap-1.5 px-1 pt-3 pb-1">
                       <span className="text-sm font-medium text-text">Players at most</span>
                       <Stepper label="players" unit="players" min={MIN_PLAYERS} max={MAX_PLAYERS} value={maxParticipants} onChange={setMaxParticipants} />
                       {fieldErrors.max_participants && (
@@ -277,7 +281,7 @@ export const UnrankedPage = () => {
                         </p>
                       )}
                     </div>
-                  )}
+                  </Fold>
                 </>
               )}
             />
@@ -309,7 +313,7 @@ export const UnrankedPage = () => {
                       })), { value: "custom", label: "Custom" }]}
                   />
                   {custom && (
-                    <label className="flex items-center gap-2 text-sm text-sub">
+                    <label className="flex animate-appear items-center gap-2 text-sm text-sub">
                       <input
                         type="number"
                         inputMode="numeric"
@@ -330,7 +334,7 @@ export const UnrankedPage = () => {
                   )}
                   </div>
                   {custom && (
-                    <p id="duration-help" className="text-xs text-sub">
+                    <p id="duration-help" className="animate-appear text-xs text-sub">
                       Any whole number from {DURATION_MIN} to {DURATION_MAX}.
                     </p>
                   )}

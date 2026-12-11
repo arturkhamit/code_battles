@@ -60,20 +60,20 @@ export const VerdictPanel = ({ status, isSpectator, idleText, sent }: { status: 
     tone = "border-main/60 bg-main/10 text-main"
     body = (
       <>
-        <span className="font-semibold">{status.message}</span>
+        <span className="block animate-appear font-semibold">{status.message}</span>
         {status.tests && <div className="mt-2"><TestsBar state="passed" passed={status.tests.passed} total={status.tests.total} /></div>}
-        {status.detail && <span className="mt-0.5 block text-xs text-sub">{status.detail}</span>}
+        {status.detail && <span className="mt-0.5 block animate-appear text-xs text-sub">{status.detail}</span>}
       </>
     )
   } else if (!isSpectator && status.kind === "wrong") {
     tone = "border-error/60 bg-error/10 text-error"
     body = (
       <>
-        <span className="font-semibold">{status.message}</span>
+        <span className="block animate-appear font-semibold">{status.message}</span>
         {status.tests && <div className="mt-2"><TestsBar state="failed" passed={status.tests.passed} total={status.tests.total} /></div>}
-        {status.stats && <span className="mt-0.5 block text-xs text-sub">{status.stats}</span>}
+        {status.stats && <span className="mt-0.5 block animate-appear text-xs text-sub">{status.stats}</span>}
         {status.detail && (
-          <pre className="mt-2 max-h-40 overflow-auto rounded bg-bg p-2 font-mono text-xs whitespace-pre-wrap text-text">
+          <pre className="mt-2 animate-appear max-h-40 overflow-auto rounded bg-bg p-2 font-mono text-xs whitespace-pre-wrap text-text">
             {status.detail}
           </pre>
         )}
@@ -81,7 +81,7 @@ export const VerdictPanel = ({ status, isSpectator, idleText, sent }: { status: 
     )
   } else if (!isSpectator && status.kind === "error") {
     tone = "border-error/60 bg-error/10 text-error"
-    body = <span className="whitespace-pre-wrap">{status.message}</span>
+    body = <span className="block animate-appear whitespace-pre-wrap">{status.message}</span>
   }
   return (
     <div role="status" className={`min-h-full rounded-lg border px-3 py-2 text-sm ${tone}`}>

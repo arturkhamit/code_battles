@@ -4,6 +4,14 @@
   /* how things open, taken from the portfolio site: a quick start that settles softly, and a slight overshoot for icons */
   --ease-unfold: cubic-bezier(0.2, 0.8, 0.2, 1);
   --ease-overshoot: cubic-bezier(0.3, 1.4, 0.5, 1);
+  /* anything that shows up after the page: rises 8px into place, as on the portfolio */
+  --animate-appear: appear 450ms var(--ease-unfold);
+  @keyframes appear {
+    from {
+      opacity: 0;
+      transform: translateY(8px) scale(0.985);
+    }
+  }
   /* UI text in Inter (optical sizes: tighter display cuts for big headings), code and figures in JetBrains Mono */
   --font-sans: "Inter Variable", "Segoe UI", system-ui, sans-serif;
   --font-mono: "JetBrains Mono Variable", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
@@ -156,6 +164,97 @@ dialog::backdrop {
   background: rgb(5 7 12 / 0.7);
 }
 
+/* every error message and notice */
+[role="alert"] {
+  animation: var(--animate-appear);
+}
+
+/* dropdowns: the browser's own <select>, its list drawn and animated here. A browser without base-select
+   and every touch screen keep the system list. */
+@media (pointer: fine) {
+  @supports (appearance: base-select) {
+    select,
+    ::picker(select) {
+      appearance: base-select;
+    }
+    select {
+      display: inline-flex;
+      align-items: center;
+    }
+    select::picker-icon {
+      display: none;
+    }
+    select + svg {
+      transition: rotate 350ms var(--ease-overshoot);
+    }
+    select:open + svg {
+      rotate: 180deg;
+    }
+    ::picker(select) {
+      margin-block: 0.25rem;
+      padding: 0.25rem;
+      border: 1px solid var(--color-input-border);
+      border-radius: 0.75rem;
+      background: var(--color-sub-alt);
+      color: var(--color-text);
+      box-shadow: 0 12px 32px rgb(0 0 0 / 0.4);
+      opacity: 0;
+      transform: translateY(-8px) scale(0.985);
+      transform-origin: top;
+      transition:
+        opacity 250ms var(--ease-unfold),
+        transform 350ms var(--ease-unfold),
+        overlay 350ms allow-discrete,
+        display 350ms allow-discrete;
+    }
+    select:open::picker(select) {
+      opacity: 1;
+      transform: none;
+      @starting-style {
+        opacity: 0;
+        transform: translateY(-8px) scale(0.985);
+      }
+    }
+    select option {
+      min-height: 2.25rem;
+      padding: 0 0.75rem;
+      border-radius: 0.5rem;
+      background: transparent;
+      cursor: pointer;
+      transition: background-color 150ms;
+    }
+    select option:hover,
+    select option:focus-visible {
+      background: var(--color-surface-3);
+      outline: none;
+    }
+    select option:checked {
+      background: var(--color-surface-4);
+    }
+    select option::checkmark {
+      display: none;
+    }
+  }
+}
+
+/* a disclosure unfolds like Fold */
+details {
+  interpolate-size: allow-keywords;
+}
+details::details-content {
+  height: 0;
+  opacity: 0;
+  overflow: clip;
+  transition:
+    height 500ms var(--ease-unfold),
+    opacity 350ms var(--ease-unfold),
+    content-visibility 500ms allow-discrete;
+}
+details[open]::details-content {
+  height: auto;
+  opacity: 1;
+}
+
 /* a dialog rises into place on the unfold curve and sinks back out when closed; never from scale(0).
    Transitions with allow-discrete give the exit too; a browser without them just closes at once. */
 dialog {
@@ -223,6 +322,14 @@ dialog.tour::backdrop {
 .tour-card {
   animation: tour-in 400ms var(--ease-unfold);
 }
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+.tour-hole {
+  animation: fade-in 400ms var(--ease-unfold);
+}
 
 /* landing: the editor tile opens like a shutter once (the page's one loud move), the name rises line by line,
    sections rise into place as they enter. Content is visible without script; reduced motion keeps it still. */
@@ -268,8 +375,16 @@ dialog.tour::backdrop {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .tour-card {
+  .tour-card,
+  .tour-hole,
+  .animate-appear,
+  [role="alert"] {
     animation: none;
+  }
+  select + svg,
+  ::picker(select),
+  details::details-content {
+    transition: none;
   }
   .animate-pulse,
   .animate-spin {

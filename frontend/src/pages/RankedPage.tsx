@@ -49,7 +49,7 @@ const SearchingCard = ({ status, onCancel }: { status: QueueStatus | null; onCan
   const waited = useWaited(status)
   const size = status?.queue_size
   return (
-    <Card variant="highlight" title="Searching for a match" aria-label="Searching for a match">
+    <Card variant="highlight" title="Searching for a match" aria-label="Searching for a match" className="animate-appear">
       <div className="flex flex-col gap-4">
         <p className="num text-4xl font-semibold tracking-tight text-text" role="timer" aria-label="Time in the queue">
           {clock(waited)}
@@ -149,7 +149,7 @@ export const RankedPage = () => {
         <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(20rem,26rem)_1fr]">
           <div className="flex flex-col gap-4">
             {me?.active_battle_id && !busy && (
-              <Card variant="highlight" className="gap-2">
+              <Card variant="highlight" className="animate-appear gap-2">
                 <p className="text-sm text-text">You have a battle in progress.</p>
                 <div><Link to={`/battle/${me.active_battle_id}`} className={buttonClass("primary")}>Return to battle</Link></div>
               </Card>
@@ -161,7 +161,7 @@ export const RankedPage = () => {
               <Card title="Find a match">
                 <div className="flex flex-col gap-4">
                   {queue.phase === "timeout" && (
-                    <div role="status" className="flex items-start gap-2 rounded-lg bg-warn/10 p-3 text-sm text-warn">
+                    <div role="status" className="flex animate-appear items-start gap-2 rounded-lg bg-warn/10 p-3 text-sm text-warn">
                       <Icon name="clock" className="mt-0.5 h-4 w-4" />
                       <p>Nobody was found this time. Few players are online at the moment, try again or play an unranked battle.</p>
                     </div>

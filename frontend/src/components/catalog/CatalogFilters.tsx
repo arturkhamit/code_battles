@@ -2,6 +2,7 @@ import { useId, useState, type ReactNode } from "react"
 import { activeFilterCount, csv, DIFFICULTIES, ORDERINGS, type FilterKey } from "../../lib/tasks"
 import { chipClass, difficultyDot, inputClass } from "../../lib/ui"
 import type { TaskFacets } from "../../types/task"
+import { Fold } from "../ui/Fold"
 import { Icon } from "../ui/Icon"
 import { Select } from "../ui/Select"
 import { DebouncedInput } from "./DebouncedInput"
@@ -113,8 +114,9 @@ export const CatalogFilters = ({ params, update, facets }: Props) => {
         })}
       </div>
 
-      {open && (
-        <div id={`${uid}-panel`} className="flex flex-col gap-4 rounded-lg border border-input-border bg-bg/60 p-3">
+      {/* the gap above belongs to the panel, so a closed one leaves none */}
+      <Fold open={open} className="-mt-2.5">
+        <div id={`${uid}-panel`} className="mt-2.5 flex flex-col gap-4 rounded-lg border border-input-border bg-bg/60 p-3">
           <fieldset className="flex flex-col gap-2">
             <legend className="mb-2 text-xs font-medium text-text">
               Tags {tags.length > 0 && <span className="text-sub">· all of {tags.length} selected</span>}
@@ -185,7 +187,7 @@ export const CatalogFilters = ({ params, update, facets }: Props) => {
             <p className="mt-1.5 text-xs text-sub">A range leaves out problems without a rating.</p>
           </fieldset>
         </div>
-      )}
+      </Fold>
     </div>
   )
 }

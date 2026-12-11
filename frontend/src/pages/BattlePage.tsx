@@ -143,7 +143,7 @@ const ResultCard = ({ result, userId, isSpectator, taskId, ranked, rating, usern
   const icon: IconName = won ? "trophy" : draw ? "shield" : "swords"
   const tone = won ? "text-win" : draw ? "text-draw" : isSpectator ? "text-text" : "text-loss"
   return (
-    <Card variant={variant} aria-label="Battle result" className="gap-3">
+    <Card variant={variant} aria-label="Battle result" className="animate-appear gap-3">
       <div>
         <p className={`flex items-center gap-2 text-2xl font-semibold ${tone}`}>
           <Icon name={icon} className="h-6 w-6" />
@@ -252,7 +252,7 @@ const BattleView = ({ battleId, role, invite, userId, username }: BattleViewProp
 
       {state.cancelled && <CancelledNotice />}
       {state.ranked && state.facts?.type === "1v1" && state.phase === "active" && state.opponentLeft && !state.isSpectator && (
-        <p role="status" className="rounded-lg border border-warn/50 bg-warn/10 px-4 py-3 text-sm text-warn">
+        <p role="status" className="animate-appear rounded-lg border border-warn/50 bg-warn/10 px-4 py-3 text-sm text-warn">
           {state.opponentLeft} left the battle. If they do not come back within 60 s, you win by forfeit.
         </p>
       )}
