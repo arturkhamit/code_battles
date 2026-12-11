@@ -35,7 +35,8 @@ export const TaskCatalog = ({ selectedId, onSelect, onFirstPage }: Props) => {
   }, [hasMore, loadMore])
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-3">
+    // a low window with the filters open: the whole column scrolls and the list keeps a usable height
+    <div className="-m-2 flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-2 *:shrink-0 lg:overscroll-contain">
       <CatalogFilters params={params} update={update} facets={facets} />
 
       <div className="flex min-h-8 flex-wrap items-center justify-between gap-2 text-xs text-sub">
@@ -56,7 +57,7 @@ export const TaskCatalog = ({ selectedId, onSelect, onFirstPage }: Props) => {
         </span>
       </div>
 
-      <ul data-tour="training-list" data-testid="task-list" aria-label="Problems" aria-busy={!current} className="-mx-2 flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto overscroll-contain px-2 pb-2">
+      <ul data-tour="training-list" data-testid="task-list" aria-label="Problems" aria-busy={!current} className="-mx-2 flex min-h-64 flex-1 flex-col gap-1 overflow-y-auto px-2 pb-2">
         {!current && [0, 1, 2, 3, 4, 5].map((i) => <li key={i}><TaskCardSkeleton /></li>)}
 
         {current?.error && (

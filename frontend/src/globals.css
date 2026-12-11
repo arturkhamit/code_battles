@@ -204,15 +204,14 @@ dialog::backdrop {
   animation: var(--animate-appear);
 }
 
-/* ui/Select: the surface lies on the field and grows from its box (--w0, --h0) to the list's (--w, --h), then back */
+/* ui/Select: the surface lies on the field and grows from its height (--field) to the list's (--open), then back */
 .morph {
   position: fixed;
   inset: auto;
   margin: 0;
   padding: 0;
   box-sizing: border-box;
-  width: var(--w);
-  height: var(--h);
+  height: var(--open);
   overflow: clip; /* not hidden: bringing an option into view would scroll the half-open surface */
   border: 1px solid var(--color-input-border);
   background: var(--color-input-bg);
@@ -220,7 +219,16 @@ dialog::backdrop {
   box-shadow: 0 12px 32px rgb(0 0 0 / 0.4);
 }
 .morph:popover-open {
+  display: flex;
+  flex-direction: column;
   animation: morph-open 450ms var(--ease-unfold);
+}
+/* no room below: the field stays at the bottom and the list grows up from it */
+.morph[data-up] {
+  flex-direction: column-reverse;
+}
+.morph[data-up] > ul {
+  border-block-width: 0 1px;
 }
 .morph-chevron {
   rotate: 180deg;
@@ -243,14 +251,12 @@ dialog::backdrop {
 }
 @keyframes morph-open {
   from {
-    width: var(--w0);
-    height: var(--h0);
+    height: var(--field);
   }
 }
 @keyframes morph-close {
   to {
-    width: var(--w0);
-    height: var(--h0);
+    height: var(--field);
   }
 }
 @keyframes chevron-turn {

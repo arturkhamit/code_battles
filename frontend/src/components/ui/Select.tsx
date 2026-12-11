@@ -13,12 +13,11 @@ type SelectProps = {
 }
 
 const EDGE = 8
-/** the open surface is at least this wide, so a short field still fits its longest option */
-const MIN_WIDTH = 184
 
 /**
- * A field that grows into its list and back (after starc007's 21st.dev Morph Select). The surface is a popover laid
- * over the field; the focus stays on the field, as in a native select. Touch screens get the system's own picker.
+ * A field that grows into its list and back (after starc007's 21st.dev Morph Select). The surface is a popover that
+ * lies exactly on the field and follows it; it grows up when there is no room below. The focus stays on the field, as
+ * in a native select. Touch screens get the system's own picker.
  */
 export const Select = ({ id, options, value, onChange, size = "md" }: SelectProps) => {
   const touch = useMediaQuery("(pointer: coarse)")
@@ -26,27 +25,43 @@ export const Select = ({ id, options, value, onChange, size = "md" }: SelectProp
   const fieldRef = useRef<HTMLButtonElement>(null)
   const surfaceRef = useRef<HTMLDivElement>(null)
   const listRef = useRef<HTMLUListElement>(null)
+  const frame = useRef(0)
   const [open, setOpen] = useState(false)
   const [active, setActive] = useState(0)
   const selected = Math.max(0, options.findIndex((o) => o.value === value))
   const label = options[selected]?.label
 
-  const show = () => {
-    const field = fieldRef.current
+  /** Keeps the surface on the field, frame by frame while it is seen: a filter panel may unfold or a list reload around it. */
+  function follow() {
     const surface = surfaceRef.current
     const list = listRef.current
-    if (!field || !surface || !list) return
-    const r = field.getBoundingClientRect()
-    const { clientWidth: vw, clientHeight: vh } = document.documentElement
+    const r = fieldRef.current?.getBoundingClientRect()
+    if (!surface || !list || !r) return
+    const vh = document.documentElement.clientHeight
+    if (!("closing" in surface.dataset)) {
+      const above = r.top - EDGE
+      const below = vh - r.bottom - EDGE
+      const height = list.scrollHeight + 1 // and its divider
+      const up = height > below && above > below
+      const room = Math.min(height, up ? above : below)
+      surface.toggleAttribute("data-up", up)
+      list.style.maxHeight = `${room}px`
+      surface.style.setProperty("--open", `${r.height + room}px`)
+      surface.style.setProperty("--field", `${r.height}px`)
+    }
+    const up = "up" in surface.dataset
+    Object.assign(surface.style, { left: `${r.left}px`, width: `${r.width}px`, top: up ? "auto" : `${r.top}px`, bottom: up ? `${vh - r.bottom}px` : "auto" })
+    frame.current = requestAnimationFrame(follow)
+  }
+
+  const show = () => {
+    const surface = surfaceRef.current
+    if (!surface) return
     delete surface.dataset.closing
     surface.showPopover()
-    list.style.maxHeight = `${vh - 2 * EDGE - r.height}px`
-    const height = r.height + list.offsetHeight
-    // over the field, higher only when the list would not fit under it
-    surface.style.top = `${Math.max(EDGE, Math.min(r.top, vh - EDGE - height))}px`
-    surface.style.right = `${vw - r.right}px`
-    for (const [name, px] of [["--w0", r.width], ["--h0", r.height], ["--w", Math.max(r.width, MIN_WIDTH)], ["--h", height]] as const) surface.style.setProperty(name, `${px}px`)
-    field.focus() // Safari does not focus a clicked button
+    cancelAnimationFrame(frame.current)
+    follow()
+    fieldRef.current?.focus() // Safari does not focus a clicked button
     setActive(selected)
     setOpen(true)
   }
@@ -58,7 +73,9 @@ export const Select = ({ id, options, value, onChange, size = "md" }: SelectProp
     surface.dataset.closing = ""
     // no animation (reduced motion): hidden at once
     void Promise.allSettled((surface.getAnimations?.() ?? []).map((a) => a.finished)).then(() => {
-      if (surface.isConnected && "closing" in surface.dataset) surface.hidePopover()
+      if (!surface.isConnected || !("closing" in surface.dataset)) return
+      surface.hidePopover()
+      cancelAnimationFrame(frame.current)
     })
   }
 
@@ -68,7 +85,9 @@ export const Select = ({ id, options, value, onChange, size = "md" }: SelectProp
     if (option && option.value !== value) onChange(option.value)
   }
 
-  // the surface is fixed to the screen: it folds when the page moves under it
+  useEffect(() => () => cancelAnimationFrame(frame.current), [])
+
+  // scrolling the page or resizing the window folds the list
   useEffect(() => {
     if (!open) return
     const onMove = (e: Event) => {
@@ -111,7 +130,7 @@ export const Select = ({ id, options, value, onChange, size = "md" }: SelectProp
   }
 
   const small = size === "sm"
-  const box = `${inputClass} ${small ? "min-h-8 rounded-md py-0 pr-8 pl-2.5 text-xs pointer-coarse:min-h-10" : "pr-9"}`
+  const box = `${inputClass} ${small ? "min-h-8 rounded-md py-0 pr-7 pl-2.5 text-xs pointer-coarse:min-h-10" : "pr-9"}`
   const chevron = `pointer-events-none absolute top-1/2 -translate-y-1/2 text-sub ${small ? "right-2 h-3.5 w-3.5" : "right-3 h-4 w-4"}`
 
   if (touch)
@@ -130,6 +149,12 @@ export const Select = ({ id, options, value, onChange, size = "md" }: SelectProp
 
   return (
     <div className="relative">
+      {/* as wide as the longest option: the field keeps its size whatever is chosen, and the list fits in it */}
+      <div aria-hidden="true" className={`invisible h-0 overflow-hidden border-x whitespace-nowrap ${small ? "pr-7 pl-2.5 text-xs" : "pr-9 pl-3 text-sm"}`}>
+        {options.map((o) => (
+          <div key={o.value}>{o.label}</div>
+        ))}
+      </div>
       <button
         ref={fieldRef}
         id={id}
@@ -152,11 +177,11 @@ export const Select = ({ id, options, value, onChange, size = "md" }: SelectProp
 
       {/* pressing in the surface keeps the focus on the field */}
       <div ref={surfaceRef} popover="manual" onMouseDown={(e) => e.preventDefault()} className={`morph ${small ? "rounded-md text-xs" : "rounded-lg text-sm"}`}>
-        <div aria-hidden="true" onClick={close} className={`relative flex h-[calc(var(--h0)-2px)] cursor-pointer items-center whitespace-nowrap ${small ? "pl-2.5" : "pl-3"}`}>
+        <div aria-hidden="true" onClick={close} className={`relative flex h-[calc(var(--field)-2px)] shrink-0 cursor-pointer items-center whitespace-nowrap ${small ? "pl-2.5" : "pl-3"}`}>
           {label}
           <Icon name="chevronDown" className={`morph-chevron ${chevron}`} />
         </div>
-        <ul ref={listRef} id={listId} role="listbox" aria-labelledby={id} className="overflow-y-auto border-t border-card-border p-1 [scrollbar-width:none]">
+        <ul ref={listRef} id={listId} role="listbox" aria-labelledby={id} className="shrink-0 overflow-y-auto border-t border-card-border p-1 [scrollbar-width:none]">
           {options.map((o, i) => (
             <li
               key={o.value}
@@ -166,7 +191,7 @@ export const Select = ({ id, options, value, onChange, size = "md" }: SelectProp
               onMouseMove={() => setActive(i)}
               onClick={() => pick(i)}
               style={{ "--i": i } as CSSProperties}
-              className={`morph-option flex min-h-9 cursor-pointer items-center justify-between gap-2 rounded-md px-2.5 whitespace-nowrap transition-colors duration-150 ${i === active ? "bg-surface-3 text-text" : i === selected ? "bg-surface-2 text-text" : "text-sub"}`}
+              className={`morph-option flex min-h-9 cursor-pointer items-center justify-between gap-1 rounded-md whitespace-nowrap transition-colors duration-150 ${small ? "px-1.5" : "px-2"} ${i === active ? "bg-surface-3 text-text" : i === selected ? "bg-surface-2 text-text" : "text-sub"}`}
             >
               {o.label}
               {i === selected && <Icon name="check" className="h-3.5 w-3.5 shrink-0" />}

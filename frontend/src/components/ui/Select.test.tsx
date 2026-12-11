@@ -38,7 +38,7 @@ it("opens and picks with the mouse", async () => {
   render(<Demo onChange={onChange} />)
   await userEvent.click(field())
   expect(expanded()).toBe("true")
-  await userEvent.click(screen.getByText("Silver"))
+  await userEvent.click(screen.getByRole("option", { name: "Silver", hidden: true }))
   expect(onChange.mock.calls).toEqual([["silver"]])
   expect(expanded()).toBe("false")
   expect(field().textContent).toBe("Silver")

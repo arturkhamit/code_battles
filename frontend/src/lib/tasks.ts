@@ -14,12 +14,12 @@ export const ORDERINGS: { value: string; label: string }[] = [
   { value: "", label: "Number" },
   { value: "difficulty", label: "Easiest first" },
   { value: "-difficulty", label: "Hardest first" },
-  { value: "cf_rating", label: "Rating, low to high" },
-  { value: "-cf_rating", label: "Rating, high to low" },
+  { value: "cf_rating", label: "Lowest rating" },
+  { value: "-cf_rating", label: "Highest rating" },
   { value: "name", label: "Name, A to Z" },
-  { value: "time_limit", label: "Shortest time limit" },
+  { value: "time_limit", label: "Shortest time" },
   { value: "-memory_limit", label: "Most memory" },
-  { value: "-tests", label: "Most examples" },
+  { value: "-tests", label: "Most tests" },
 ]
 
 export const filterQuery = (params: URLSearchParams): URLSearchParams => {
