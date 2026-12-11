@@ -24,23 +24,33 @@ const rating = (v: string) => {
 const toggle = (list: string[], value: string) =>
   (list.includes(value) ? list.filter((v) => v !== value) : [...list, value]).join(",") || null
 
+// the count gives way to the cross under the mouse or keyboard focus; a touch screen has no hover, so there it stays
+const countOff = "group-hover:scale-50 group-hover:opacity-0 group-focus-visible:scale-50 group-focus-visible:opacity-0 [@media(hover:none)]:scale-50 [@media(hover:none)]:opacity-0"
+const crossOn = "group-hover:rotate-45 group-hover:scale-100 group-hover:opacity-100 group-focus-visible:rotate-45 group-focus-visible:scale-100 group-focus-visible:opacity-100 [@media(hover:none)]:rotate-45 [@media(hover:none)]:scale-100 [@media(hover:none)]:opacity-100"
+
 /**
- * A filter on or off. Once it is on, its count turns into a cross in a circle: the next click takes it away.
- * Both share one grid cell, so the chip keeps its width.
+ * A filter on or off. Pointing at one that is on turns its count into a cross in a circle: a click takes it away.
+ * The icon is the plus in a circle of arturkhamitov.online, turned 45 degrees. Both share one grid cell, so the chip keeps its width.
  */
 const FilterChip = ({ active, count, onClick, children }: { active: boolean; count?: number; onClick: () => void; children: ReactNode }) => (
   <button type="button" aria-pressed={active} onClick={onClick} className={`${chipClass(active)} group`}>
     {children}
     <span className="grid place-items-center">
-      <span className={`num col-start-1 row-start-1 text-sub transition-[opacity,scale] duration-200 ease-out motion-reduce:transition-none ${active ? "scale-50 opacity-0" : ""}`} aria-hidden={active}>
+      <span className={`num col-start-1 row-start-1 text-sub transition-[opacity,scale] duration-200 ease-out motion-reduce:transition-none ${active ? countOff : ""}`}>
         {count}
       </span>
-      <span
-        className={`col-start-1 row-start-1 grid h-4.5 w-4.5 place-items-center rounded-full bg-text/20 text-text transition-[opacity,scale,rotate,background-color] duration-[350ms] ease-overshoot group-hover:bg-text/30 motion-reduce:transition-none ${active ? "" : "scale-50 -rotate-90 opacity-0"}`}
+      <svg
+        viewBox="0 0 18 18"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth={1.3}
+        strokeLinecap="round"
         aria-hidden="true"
+        className={`col-start-1 row-start-1 h-4.5 w-4.5 -rotate-45 scale-50 opacity-0 transition-[opacity,scale,rotate] duration-[350ms] ease-overshoot motion-reduce:transition-none ${active ? crossOn : ""}`}
       >
-        <Icon name="x" className="h-3 w-3" />
-      </span>
+        <circle cx="9" cy="9" r="8.2" />
+        <path d="M5 9h8M9 5v8" />
+      </svg>
     </span>
   </button>
 )
