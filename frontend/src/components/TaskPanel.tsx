@@ -3,6 +3,7 @@ import { stripSamples } from "../lib/statement"
 import { formatMemory, formatTimeLimit, memoryMb, timeLimitMs } from "../lib/tasks"
 import type { BattlePhase } from "../types/battle"
 import type { TaskInfo, TaskListItem } from "../types/task"
+import { SectionCard } from "./statement/SectionCard"
 import { Statement } from "./statement/Statement"
 import { DifficultyBadge } from "./ui/DifficultyBadge"
 import { ErrorState } from "./ui/ErrorState"
@@ -84,26 +85,23 @@ export const TaskPanel = ({ task, item, phase, error, actions }: TaskPanelProps)
 
       <Statement key={task.id} text={stripSamples(task.description, inputs.length > 0)} />
 
-      <section aria-label="Sample tests">
-        <h3 className="mb-2 text-sm font-semibold text-text">Sample tests</h3>
-        {inputs.length === 0 && <p className="text-xs text-sub">This task has no public examples.</p>}
-        <div className="flex flex-col gap-3">
-          {inputs.map((input, i) => (
-            <div key={i} className="grid gap-2 sm:grid-cols-2">
-              <div className="min-w-0 rounded-lg bg-bg p-3">
-                <div className="text-xs font-medium text-sub">Input {inputs.length > 1 ? i + 1 : ""}</div>
-                <pre className="mt-1 max-h-60 overflow-auto font-mono text-sm whitespace-pre text-text">{input}</pre>
-              </div>
-              {outputs[i] !== undefined && (
-                <div className="min-w-0 rounded-lg bg-bg p-3">
-                  <div className="text-xs font-medium text-sub">Expected output</div>
-                  <pre className="mt-1 max-h-60 overflow-auto font-mono text-sm whitespace-pre text-main">{outputs[i]}</pre>
-                </div>
-              )}
+      <SectionCard title="Sample tests" index={8}>
+        {inputs.length === 0 && <p className="text-sm text-sub">This task has no public examples.</p>}
+        {inputs.map((input, i) => (
+          <div key={i} className="grid gap-2 sm:grid-cols-2">
+            <div className="min-w-0 rounded-md border border-card-border bg-bg p-3">
+              <div className="text-xs font-medium text-sub">Input {inputs.length > 1 ? i + 1 : ""}</div>
+              <pre className="mt-1 max-h-60 overflow-auto font-mono text-sm whitespace-pre text-text">{input}</pre>
             </div>
-          ))}
-        </div>
-      </section>
+            {outputs[i] !== undefined && (
+              <div className="min-w-0 rounded-md border border-card-border bg-bg p-3">
+                <div className="text-xs font-medium text-sub">Expected output</div>
+                <pre className="mt-1 max-h-60 overflow-auto font-mono text-sm whitespace-pre text-main">{outputs[i]}</pre>
+              </div>
+            )}
+          </div>
+        ))}
+      </SectionCard>
     </article>
   )
 }

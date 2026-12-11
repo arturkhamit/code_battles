@@ -1,5 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server"
 import { describe, expect, it } from "vitest"
+import { statementSections } from "../../lib/statement-blocks"
 import { MathText } from "./MathText"
 import { Statement } from "./Statement"
 
@@ -50,11 +51,25 @@ it("links only to http(s), never inside a button, and never as HTML", () => {
   expect(html("<img src=x onerror=alert(1)>")).not.toContain("<img")
 })
 
-it("splits a statement into headings, lists and the input layout", () => {
-  const out = renderToStaticMarkup(
-    <Statement text={"Solve it.\n\nConstraints\n\n* 1 \\leq N\n* N is even\n\nInput\n\nInput is given in the following format:\n\n\nN M\nA_1 B_1\n\n\nOutput\nPrint it."} />,
-  )
-  expect(out.match(/<h3/g)).toHaveLength(3)
-  expect(out.match(/<li/g)).toHaveLength(2)
-  expect(out).toMatch(/font-mono[^>]*>.*N.*M/)
+describe("sections", () => {
+  const outline = (text: string) => statementSections(text).map((s) => [s.title, s.blocks.map((b) => b.kind)])
+
+  it("gives every part its own plate", () => {
+    const text = "Solve it.\n\nConstraints\n\n* 1 \\leq N\n* N is even\n\nInput\n\nInput is given in the following format:\n\n\nN M\nA_1 B_1\n\n\nOutput\nPrint it."
+    expect(outline(text)).toEqual([["Statement", ["text"]], ["Constraints", ["list"]], ["Input", ["text", "format"]], ["Output", ["text"]]])
+    const out = renderToStaticMarkup(<Statement text={text} />)
+    expect(out.match(/<section/g)).toHaveLength(4)
+    expect(out.match(/<li/g)).toHaveLength(2)
+  })
+
+  it("finds headings glued to the text around them", () => {
+    expect(outline("Story.\nInput:\nN\nOutput:- \nM\nNote:\n\nNo holes.")).toEqual([["Statement", ["text"]], ["Input", ["text"]], ["Output", ["text"]], ["Note", ["text"]]])
+    expect(outline("Story.\nOutput : A single number.")).toEqual([["Statement", ["text"]], ["Output", ["text"]]])
+  })
+
+  it("keeps samples as they are and a text without headings whole", () => {
+    expect(outline("S.\n\nExample\n\nInput\n\na_1 * b\n\nOutput\n\n3")).toEqual([["Statement", ["text"]], ["Input", ["raw"]], ["Output", ["raw"]]])
+    expect(outline("One.\n\nTwo input lines.")).toEqual([["Statement", ["text", "text"]]])
+    expect(outline("Problem Statement\n\nGo.")).toEqual([["Statement", ["text"]]])
+  })
 })
