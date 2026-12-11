@@ -29,13 +29,13 @@ export const TaskPickerDialog = ({ open, initialId, picked: initialItem = null, 
   const [picked, setPicked] = useState<TaskListItem | null>(initialItem)
   const [showList, setShowList] = useState(startAt === "list" || initialId === null)
   // the content leaves after the closing animation, not at its start
-  const [filled, setFilled] = useState(open)
+  const [closing, setClosing] = useState(false)
   const [wasOpen, setWasOpen] = useState(open)
   if (open !== wasOpen) {
     // the dialog stays mounted: every opening starts from what the page has chosen now, not from the first render
     setWasOpen(open)
+    setClosing(!open)
     if (open) {
-      setFilled(true)
       setPreviewId(initialId)
       setPicked(initialItem)
       setShowList(startAt === "list" || initialId === null)
@@ -48,10 +48,13 @@ export const TaskPickerDialog = ({ open, initialId, picked: initialItem = null, 
     if (!dialog) return
     if (open && !dialog.open) dialog.showModal()
     if (!open && dialog.open) dialog.close()
-    if (open) return
-    const t = setTimeout(() => setFilled(false), CLOSE_MS)
-    return () => clearTimeout(t)
   }, [open])
+
+  useEffect(() => {
+    if (!closing) return
+    const t = setTimeout(() => setClosing(false), CLOSE_MS)
+    return () => clearTimeout(t)
+  }, [closing])
 
   useEffect(() => {
     if (!open || previewId === null) return
@@ -74,7 +77,7 @@ export const TaskPickerDialog = ({ open, initialId, picked: initialItem = null, 
       aria-labelledby="picker-title"
       className="m-auto h-dvh max-h-dvh w-full max-w-none overflow-hidden overscroll-contain bg-bg p-0 text-text sm:h-[min(52rem,92dvh)] sm:w-[min(72rem,94vw)] sm:rounded-xl sm:border sm:border-card-border"
     >
-      {filled && (
+      {(open || closing) && (
         <div className="flex h-full flex-col">
           <header className="flex items-center justify-between gap-3 border-b border-card-border px-4 py-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
             <h2 id="picker-title" className="text-lg font-semibold">
