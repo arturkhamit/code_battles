@@ -4,6 +4,7 @@ import { AuthContext } from "../../hooks/auth-context"
 import { guidesEnabled, guidesVersion, hasSeen, markSeen, subscribeGuides } from "../../lib/onboarding"
 import { Button } from "../ui/Button"
 import { Icon, type IconName } from "../ui/Icon"
+import { Words } from "../ui/Words"
 
 const MODES: { icon: IconName; name: string; text: string }[] = [
   { icon: "book", name: "Training", text: "Solve tasks from the catalog on your own." },
@@ -14,7 +15,7 @@ const MODES: { icon: IconName; name: string; text: string }[] = [
 const SLIDES: { title: string; body: ReactNode }[] = [
   {
     title: "Welcome to Code Battles",
-    body: <p>Compete by solving programming tasks. Everyone in a battle gets the same task, and the first player to submit a solution that passes all the tests wins.</p>,
+    body: <p><Words>Compete by solving programming tasks. Everyone in a battle gets the same task, and the first player to submit a solution that passes all the tests wins.</Words></p>,
   },
   {
     title: "Three ways to play",
@@ -24,7 +25,7 @@ const SLIDES: { title: string; body: ReactNode }[] = [
           <li key={m.name} className="flex gap-3">
             <Icon name={m.icon} className="mt-0.5 h-5 w-5 text-accent" />
             <p>
-              <span className="font-medium text-text">{m.name}.</span> {m.text}
+              <span className="font-medium text-text">{m.name}.</span> <Words>{m.text}</Words>
             </p>
           </li>
         ))}
@@ -35,8 +36,8 @@ const SLIDES: { title: string; body: ReactNode }[] = [
     title: "Leaderboard and profile",
     body: (
       <>
-        <p>You get a place on the leaderboard after 3 ranked games. Your profile opens from your name in the navigation (the menu on a phone).</p>
-        <p className="mt-3">Each tab also shows a short tip the first time you open it.</p>
+        <p><Words>You get a place on the leaderboard after 3 ranked games. Your profile opens from your name in the navigation (the menu on a phone).</Words></p>
+        <p className="mt-3"><Words>Each tab also shows a short tip the first time you open it.</Words></p>
       </>
     ),
   },
@@ -68,9 +69,9 @@ const Slides = ({ onClose }: { onClose: () => void }) => {
       <div className="flex flex-col gap-5 p-4 pt-5 sm:p-6">
         <div className="flex flex-col gap-3">
           <h2 id="welcome-title" className="text-lg font-semibold text-text">
-            {slide.title}
+            <Words key={i}>{slide.title}</Words>
           </h2>
-          <div className="min-h-44 text-sm text-sub">{slide.body}</div>
+          <div key={i} className="min-h-44 text-sm text-sub">{slide.body}</div>
         </div>
         <div className="flex items-center gap-2">
           <div className="mr-auto flex items-center gap-1.5" role="img" aria-label={`Step ${i + 1} of ${SLIDES.length}`}>

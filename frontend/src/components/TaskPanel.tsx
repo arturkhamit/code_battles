@@ -1,4 +1,4 @@
-import type { ReactNode } from "react"
+import type { CSSProperties, ReactNode } from "react"
 import { stripSamples } from "../lib/statement"
 import { formatMemory, formatTimeLimit, memoryMb, timeLimitMs } from "../lib/tasks"
 import type { BattlePhase } from "../types/battle"
@@ -7,6 +7,7 @@ import { DifficultyBadge } from "./ui/DifficultyBadge"
 import { ErrorState } from "./ui/ErrorState"
 import { Icon } from "./ui/Icon"
 import { Skeleton } from "./ui/Skeleton"
+import { Words } from "./ui/Words"
 
 type TaskPanelProps = {
   task: TaskInfo | null
@@ -29,13 +30,13 @@ const Statement = ({ text }: { text: string }) => {
         if (!trimmed) return null
         if (HEADING.test(trimmed)) {
           return (
-            <h3 key={i} className="mt-2 text-read font-semibold text-text">
+            <h3 key={i} style={{ "--i": Math.min(i, 8) } as CSSProperties} className="block-in mt-2 text-read font-semibold text-text">
               {trimmed.replace(/:$/, "")}
             </h3>
           )
         }
         return (
-          <p key={i} className="break-words whitespace-pre-wrap">
+          <p key={i} style={{ "--i": Math.min(i, 8) } as CSSProperties} className="block-in break-words whitespace-pre-wrap">
             {trimmed}
           </p>
         )
@@ -81,7 +82,7 @@ export const TaskPanel = ({ task, item, phase, error, actions }: TaskPanelProps)
       <header className="flex flex-col gap-2">
         <h2 className="text-lg leading-snug font-semibold break-words text-text">
           <span className="num mr-2 font-medium text-sub">{task.id}</span>
-          {task.name}
+          <Words key={task.id}>{task.name}</Words>
         </h2>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-sub">
           {item && <DifficultyBadge label={item.difficulty_label} rating={item.cf_rating} />}
@@ -107,7 +108,7 @@ export const TaskPanel = ({ task, item, phase, error, actions }: TaskPanelProps)
         {actions && <div className="mt-1 flex flex-wrap gap-2">{actions}</div>}
       </header>
 
-      <Statement text={stripSamples(task.description, inputs.length > 0)} />
+      <Statement key={task.id} text={stripSamples(task.description, inputs.length > 0)} />
 
       <section aria-label="Sample tests">
         <h3 className="mb-2 text-sm font-semibold text-text">Sample tests</h3>

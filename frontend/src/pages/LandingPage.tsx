@@ -22,6 +22,7 @@ import { fetchLeaderboard } from "../lib/ratings"
 import { buttonClass } from "../lib/ui"
 import type { Language, LogEntry, SubmitStatus } from "../types/battle"
 import type { LeaderboardRow } from "../types/rating"
+import { Words } from "../components/ui/Words"
 
 // The public front page: a board of tiles, every tile one true thing about codebattles.
 // Tiles share one radius (8px) and 8px gaps; interface fragments carry data-ui
@@ -222,10 +223,10 @@ const Hero = ({ duel }: { duel: Duel }) => (
     <EditorTile duel={duel} />
     <div className="grid grid-cols-2 gap-2 lg:col-start-2 lg:row-start-2">
       <p className={`${tile} enter-line bg-surface-2 p-5 text-[clamp(1.125rem,1.7vw,1.5rem)] leading-snug text-text sm:p-6`} style={{ "--i": 2 } as CSSProperties}>
-        Live coding duels. Same problem, 30 minutes, and the first solution to pass every test wins.
+        <Words>Live coding duels. Same problem, 30 minutes, and the first solution to pass every test wins.</Words>
       </p>
       <p className={`${tile} enter-line bg-main p-5 text-[clamp(1.125rem,1.7vw,1.5rem)] leading-snug font-medium text-bg sm:p-6`} style={{ "--i": 3 } as CSSProperties}>
-        1,000 problems, Python 3 and C++17, and an Elo rating that starts at 1200.
+        <Words>1,000 problems, Python 3 and C++17, and an Elo rating that starts at 1200.</Words>
       </p>
     </div>
     <div className="lg:col-start-1 lg:row-start-2 lg:grid">
@@ -244,7 +245,7 @@ const STAGES = [
 const HowItWorks = () => (
   <section id="how" aria-labelledby="how-title" className="scroll-mt-4 px-2 pt-24 lg:pt-32">
     <h2 id="how-title" data-reveal className="mb-16 max-w-[14ch] text-display text-text">
-      How a battle goes
+      <Words>How a battle goes</Words>
     </h2>
     <ol data-ui className="grid gap-x-1.5 gap-y-6 md:grid-cols-2 lg:flex lg:flex-row lg:gap-1.5" aria-label="The stages of a ranked battle, sized by how long each takes">
       {STAGES.map((s, i) => (
@@ -252,7 +253,7 @@ const HowItWorks = () => (
           <div className={`${tile} ${s.tone} flex min-h-18 items-start p-5 lg:h-[22vh]`}>
             <span className="text-2xl leading-tight font-semibold">{s.what}</span>
           </div>
-          <p className="max-w-[24ch] text-lg leading-snug text-text">{s.clause}</p>
+          <p className="max-w-[24ch] text-lg leading-snug text-text"><Words>{s.clause}</Words></p>
         </li>
       ))}
     </ol>
@@ -269,11 +270,11 @@ const ProblemBoard = () => {
     <section id="problems" aria-labelledby="problems-title" className="scroll-mt-4 pt-24 lg:pt-32">
       <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-4 px-2">
         <h2 id="problems-title" data-reveal className="text-display text-text">
-          The problem board
+          <Words>The problem board</Words>
         </h2>
         <div data-reveal className="flex flex-col items-start gap-4" style={{ "--i": 1 } as CSSProperties}>
           <p className="max-w-[40ch] text-lg leading-snug text-text">
-            {CATALOG.total.toLocaleString("en")} problems from {CATALOG.sources.slice(0, -1).join(", ")} and {CATALOG.sources.at(-1)}. A few of them, open any row:
+            <Words>{CATALOG.total.toLocaleString("en")} problems from {CATALOG.sources.slice(0, -1).join(", ")} and {CATALOG.sources.at(-1)}. A few of them, open any row:</Words>
           </p>
           <LoadingButton icon="shuffle" onAction={roll} pendingLabel="Rolling…" successLabel="Rolled">Random problem</LoadingButton>
         </div>
@@ -302,7 +303,7 @@ const ProblemBoard = () => {
                 </button>
                 <Fold open={isOpen}>
                   <p id={`problem-${p.id}`} className="max-w-[68ch] pr-4 pb-6 pl-[4.25rem] text-lg leading-snug sm:pl-[4.5rem] lg:pl-24">
-                    {p.lead}
+                    <Words>{p.lead}</Words>
                     <span className="num mt-2 block text-sm lg:hidden">
                       {p.source} · rating {p.cfRating} · {p.timeLimitS} s per test
                     </span>
@@ -339,11 +340,11 @@ const Standings = () => {
   const rows = useTopPlayers()
   return (
     <section id="rating" aria-labelledby="rating-title" className="scroll-mt-4 pt-24 lg:pt-32">
-      <h2 id="rating-title" data-reveal className="mb-12 px-2 text-display text-text">Climb the ladder</h2>
+      <h2 id="rating-title" data-reveal className="mb-12 px-2 text-display text-text"><Words>Climb the ladder</Words></h2>
       <div className="grid gap-2 lg:grid-cols-[2fr_3fr]">
         <div data-reveal className={`${tile} flex flex-col justify-between gap-10 bg-sub-alt p-5 sm:p-6`}>
           <p className="max-w-[36ch] text-lg leading-snug text-text">
-            You join at {START}, in Silver. Gold is {STANDING.next_league.at - START} points up, and every ranked battle moves you along this bar.
+            <Words>You join at {START}, in Silver. Gold is {STANDING.next_league.at - START} points up, and every ranked battle moves you along this bar.</Words>
           </p>
           <div data-ui><LeagueProgress p={STANDING} /></div>
         </div>
@@ -368,22 +369,22 @@ const Standings = () => {
 const Figures = () => (
   <section aria-labelledby="figures-title" className="relative grid gap-2 pt-24 lg:grid-cols-12 lg:pt-32">
     <h2 id="figures-title" data-reveal className="text-title text-text max-lg:mb-4 max-lg:px-2 lg:absolute lg:top-32 lg:left-[calc(50%+1.25rem)] lg:mt-6">
-      Problems, time and rating
+      <Words>Problems, time and rating</Words>
     </h2>
     <div data-reveal className={`${tile} flex flex-col justify-between bg-main p-7 text-bg max-lg:min-h-[56vw] lg:col-span-6 lg:h-[70vh]`}>
       <p className="num text-display">{CATALOG.total.toLocaleString("en")}</p>
       <p className="max-w-[32ch] text-lg leading-snug">
-        problems: {CATALOG.difficulty.easy} easy, {CATALOG.difficulty.medium} medium, {CATALOG.difficulty.hard} hard and {CATALOG.difficulty.unknown} without a grade yet.
+        <Words>problems: {CATALOG.difficulty.easy} easy, {CATALOG.difficulty.medium} medium, {CATALOG.difficulty.hard} hard and {CATALOG.difficulty.unknown} without a grade yet.</Words>
       </p>
     </div>
     <div className="grid grid-cols-2 gap-2 lg:col-span-6 lg:grid-cols-6">
       <div data-reveal style={{ "--i": 1 } as CSSProperties} className={`${tile} flex flex-col justify-between gap-8 bg-text p-6 text-bg lg:col-span-3 lg:mt-[14vh] lg:h-[44vh]`}>
         <p className="num text-display">30</p>
-        <p className="text-lg leading-snug">minutes for a duel, or for a battle of three or four players.</p>
+        <p className="text-lg leading-snug"><Words>minutes for a duel, or for a battle of three or four players.</Words></p>
       </div>
       <div data-reveal style={{ "--i": 2 } as CSSProperties} className={`${tile} flex flex-col justify-between gap-8 bg-surface-2 p-6 text-text max-lg:mt-8 lg:col-span-3 lg:mt-[26vh] lg:h-[34vh]`}>
         <p className="num text-display">1200</p>
-        <p className="text-lg leading-snug">is where every rating starts. Six leagues run from Bronze to Master.</p>
+        <p className="text-lg leading-snug"><Words>is where every rating starts. Six leagues run from Bronze to Master.</Words></p>
       </div>
     </div>
   </section>
@@ -401,9 +402,9 @@ const Close = () => (
       className={`${tile} h-full min-h-60 w-full object-cover max-lg:hidden lg:col-span-3 lg:-ml-2 lg:w-[calc(100%+0.5rem)] lg:rounded-l-none`}
     />
     <div data-reveal className={`${tile} flex flex-col justify-center gap-5 bg-main p-8 text-bg sm:p-10 max-lg:mx-2 lg:col-span-6 lg:min-h-90`}>
-      <h2 id="close-title" className="text-title">Start with your first duel</h2>
+      <h2 id="close-title" className="text-title"><Words>Start with your first duel</Words></h2>
       <p className="max-w-[46ch] text-lg leading-snug">
-        Warm up on any problem in Training, or go straight to ranked. Your rating starts at 1200 and settles after ten games.
+        <Words>Warm up on any problem in Training, or go straight to ranked. Your rating starts at 1200 and settles after ten games.</Words>
       </p>
       <div>
         <Link to="/register" className="inline-flex min-h-12 items-center gap-2 rounded-lg bg-bg px-6 text-base font-semibold text-text transition hover:bg-sub-alt">

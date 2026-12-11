@@ -1,6 +1,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react"
 import { Button } from "../ui/Button"
 import type { TourStep } from "./steps"
+import { Words } from "../ui/Words"
 
 /** The first visible element marked data-tour="id" (a page may mark its phone and desktop variants). */
 const findTarget = (id?: string) =>
@@ -186,10 +187,10 @@ export const Tour = ({ steps, onClose }: { steps: TourStep[]; onClose: () => voi
           >
             <div aria-live="polite" className="flex flex-col gap-1.5">
               <h2 id={`${uid}-title`} className="text-lg font-semibold text-text">
-                {step.title}
+                <Words key={index}>{step.title}</Words>
               </h2>
               <p id={`${uid}-body`} className="text-sm text-sub">
-                {step.body}
+                <Words key={index}>{step.body}</Words>
               </p>
             </div>
             <div className="flex items-center gap-2">
