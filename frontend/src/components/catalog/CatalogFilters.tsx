@@ -1,4 +1,4 @@
-import { useId, useState } from "react"
+import { useId, useState, type ReactNode } from "react"
 import { activeFilterCount, csv, DIFFICULTIES, ORDERINGS, type FilterKey } from "../../lib/tasks"
 import { chipClass, difficultyDot, inputClass } from "../../lib/ui"
 import type { TaskFacets } from "../../types/task"
@@ -23,6 +23,27 @@ const rating = (v: string) => {
 
 const toggle = (list: string[], value: string) =>
   (list.includes(value) ? list.filter((v) => v !== value) : [...list, value]).join(",") || null
+
+/**
+ * A filter on or off. Once it is on, its count turns into a cross in a circle: the next click takes it away.
+ * Both share one grid cell, so the chip keeps its width.
+ */
+const FilterChip = ({ active, count, onClick, children }: { active: boolean; count?: number; onClick: () => void; children: ReactNode }) => (
+  <button type="button" aria-pressed={active} onClick={onClick} className={`${chipClass(active)} group`}>
+    {children}
+    <span className="grid place-items-center">
+      <span className={`num col-start-1 row-start-1 text-sub transition-[opacity,scale] duration-200 ease-out motion-reduce:transition-none ${active ? "scale-50 opacity-0" : ""}`} aria-hidden={active}>
+        {count}
+      </span>
+      <span
+        className={`col-start-1 row-start-1 grid h-4.5 w-4.5 place-items-center rounded-full bg-text/20 text-text transition-[opacity,scale,rotate,background-color] duration-[350ms] ease-overshoot group-hover:bg-text/30 motion-reduce:transition-none ${active ? "" : "scale-50 -rotate-90 opacity-0"}`}
+        aria-hidden="true"
+      >
+        <Icon name="x" className="h-3 w-3" />
+      </span>
+    </span>
+  </button>
+)
 
 export const CatalogFilters = ({ params, update, facets }: Props) => {
   const uid = useId()
@@ -73,13 +94,11 @@ export const CatalogFilters = ({ params, update, facets }: Props) => {
       <div className="flex flex-wrap gap-1.5" role="group" aria-label="Difficulty">
         {DIFFICULTIES.map((d) => {
           const active = difficulties.includes(d)
-          const n = difficultyCount(d)
           return (
-            <button key={d} type="button" aria-pressed={active} onClick={() => update({ difficulty: toggle(difficulties, d) })} className={chipClass(active)}>
+            <FilterChip key={d} active={active} count={difficultyCount(d)} onClick={() => update({ difficulty: toggle(difficulties, d) })}>
               <span className={`h-2 w-2 rounded-full ${difficultyDot[d]}`} aria-hidden="true" />
               <span className="capitalize">{d}</span>
-              {n !== undefined && <span className="num text-sub">{n}</span>}
-            </button>
+            </FilterChip>
           )
         })}
       </div>
@@ -102,10 +121,9 @@ export const CatalogFilters = ({ params, update, facets }: Props) => {
               {!facets && <span className="text-xs text-sub">Loading tags…</span>}
               {facets && shownTags.length === 0 && <span className="text-xs text-sub">No tag matches “{tagQuery}”.</span>}
               {shownTags.map((t) => (
-                <button key={t.value} type="button" aria-pressed={tags.includes(t.value)} onClick={() => update({ tags: toggle(tags, t.value) })} className={chipClass(tags.includes(t.value))}>
+                <FilterChip key={t.value} active={tags.includes(t.value)} count={t.count} onClick={() => update({ tags: toggle(tags, t.value) })}>
                   {t.value}
-                  <span className="num text-sub">{t.count}</span>
-                </button>
+                </FilterChip>
               ))}
             </div>
           </fieldset>
@@ -115,10 +133,9 @@ export const CatalogFilters = ({ params, update, facets }: Props) => {
               <legend className="mb-2 text-xs font-medium text-text">Source</legend>
               <div className="flex flex-wrap gap-1.5">
                 {facets.sources.map((s) => (
-                  <button key={s.value} type="button" aria-pressed={sources.includes(s.value)} onClick={() => update({ source: toggle(sources, s.value) })} className={chipClass(sources.includes(s.value))}>
+                  <FilterChip key={s.value} active={sources.includes(s.value)} count={s.count} onClick={() => update({ source: toggle(sources, s.value) })}>
                     {s.label ?? s.value}
-                    <span className="num text-sub">{s.count}</span>
-                  </button>
+                  </FilterChip>
                 ))}
               </div>
             </fieldset>

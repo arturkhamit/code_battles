@@ -9,7 +9,7 @@ export const AuthGuard = () => {
     return (
       <div className="flex min-h-dvh items-center justify-center bg-bg" aria-busy="true">
         <div className="text-center">
-          <div className="mb-2 text-xl font-semibold tracking-[-0.03em] text-text">codebattles</div>
+          <div className="mb-2 font-mono text-lg font-bold text-text">codebattles</div>
           <p className="text-sm text-sub">Loading your session…</p>
         </div>
       </div>

@@ -11,10 +11,10 @@ import { Welcome } from "../guide/Welcome"
 import { Footer } from "./Footer"
 import { Navbar } from "./Navbar"
 
-export const Wordmark = ({ to = "/training" }: { to?: string }) => (
-  <Link to={to} className="flex items-center gap-2 rounded-lg">
+export const Wordmark = () => (
+  <Link to="/training" className="flex items-center gap-2 rounded-lg">
     <Icon name="logo" className="h-6 w-6 text-main" />
-    <span className="text-xl font-semibold tracking-[-0.03em] text-text">codebattles</span>
+    <span className="font-mono text-lg font-bold text-text sm:text-xl">codebattles</span>
   </Link>
 )
 

@@ -11,8 +11,8 @@
      xs 13/18 captions, hints, table heads, small buttons · sm 14/20 controls, labels, tables · read 15/24 running text
      base 16 card titles · lg 18 dialog titles, league badges, landing copy · 2xl 24/32 page titles and figures
      title, display: the landing's two headline sizes.
-     Weights: 400 text, 500 labels, 600 titles, figures and buttons; no 700, light type on dark already looks heavier.
-     Mono is for what a program reads or writes (code, input, output, logs, links); every other number is Inter with .num. */
+     Weights: 400 text, 500 labels, 600 titles, figures and buttons; 700 only in the wordmark, light type on dark already looks heavier.
+     Mono is for what a program reads or writes (code, input, output, logs, links) and the wordmark; every other number is Inter with .num. */
   --text-xs: 0.8125rem;
   --text-xs--line-height: calc(18 / 13);
   --text-read: 0.9375rem;
