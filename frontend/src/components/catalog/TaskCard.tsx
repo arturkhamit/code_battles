@@ -1,5 +1,6 @@
 import { formatMemory, formatTimeLimit } from "../../lib/tasks"
 import type { TaskListItem } from "../../types/task"
+import { MathText } from "../statement/MathText"
 import { DifficultyBadge } from "../ui/DifficultyBadge"
 import { Skeleton } from "../ui/Skeleton"
 
@@ -15,7 +16,7 @@ export const TaskCardBody = ({ task }: { task: TaskListItem }) => {
         <span className="num pt-px text-xs text-sub">{task.id}</span>
         <span className="line-clamp-2 min-w-0 flex-1 text-sm font-medium [overflow-wrap:anywhere] text-text">{task.name}</span>
       </span>
-      {task.excerpt && <span className="line-clamp-2 text-xs leading-relaxed text-sub">{task.excerpt}</span>}
+      {task.excerpt && <span className="line-clamp-2 text-xs leading-relaxed text-sub"><MathText links={false}>{task.excerpt}</MathText></span>}
       <span className="flex w-full flex-wrap items-center gap-1.5 text-xs text-sub">
         <span className="mr-1">
           <DifficultyBadge label={task.difficulty_label} rating={task.cf_rating} />

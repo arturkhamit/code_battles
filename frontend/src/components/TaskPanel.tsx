@@ -1,8 +1,9 @@
-import type { CSSProperties, ReactNode } from "react"
+import type { ReactNode } from "react"
 import { stripSamples } from "../lib/statement"
 import { formatMemory, formatTimeLimit, memoryMb, timeLimitMs } from "../lib/tasks"
 import type { BattlePhase } from "../types/battle"
 import type { TaskInfo, TaskListItem } from "../types/task"
+import { Statement } from "./statement/Statement"
 import { DifficultyBadge } from "./ui/DifficultyBadge"
 import { ErrorState } from "./ui/ErrorState"
 import { Icon } from "./ui/Icon"
@@ -16,33 +17,6 @@ type TaskPanelProps = {
   phase: BattlePhase
   error?: string | null
   actions?: ReactNode
-}
-
-// code_contests statements are plain text with these headings on lines of their own
-const HEADING = /^(input|output|examples?|notes?|constraints|explanation|interaction|scoring|subtasks?)\s*:?$/i
-
-const Statement = ({ text }: { text: string }) => {
-  const blocks = text.replace(/^\s*Problem (description|statement)\.?\s*/i, "").split(/\n\s*\n/)
-  return (
-    <div className="flex flex-col gap-3 text-read text-text/90">
-      {blocks.map((block, i) => {
-        const trimmed = block.trim()
-        if (!trimmed) return null
-        if (HEADING.test(trimmed)) {
-          return (
-            <h3 key={i} style={{ "--i": Math.min(i, 8) } as CSSProperties} className="block-in mt-2 text-read font-semibold text-text">
-              {trimmed.replace(/:$/, "")}
-            </h3>
-          )
-        }
-        return (
-          <p key={i} style={{ "--i": Math.min(i, 8) } as CSSProperties} className="block-in break-words whitespace-pre-wrap">
-            {trimmed}
-          </p>
-        )
-      })}
-    </div>
-  )
 }
 
 const TaskSkeleton = () => (
