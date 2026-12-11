@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from "react"
+import { lazy, Suspense, useCallback, useEffect, useId, useRef, useState, type FormEvent } from "react"
 import type { BattlePhase, Language, SubmitStatus } from "../types/battle"
 import { Button } from "./ui/Button"
 import { Fold } from "./ui/Fold"
@@ -6,6 +6,7 @@ import { Icon } from "./ui/Icon"
 import { Segmented } from "./ui/Segmented"
 import { Splitter } from "./ui/Splitter"
 import { VerdictPanel, type Sent } from "./VerdictPanel"
+import type { CodeEditorProps } from "./CodeEditor"
 
 type CodePanelProps = {
   phase: BattlePhase
@@ -17,13 +18,31 @@ type CodePanelProps = {
   disabledReason?: string
   /** localStorage key of the draft; the panel remembers the code per task */
   draftKey?: string
-  textareaRef?: React.RefObject<HTMLTextAreaElement | null>
+  /** the box around the editor, to scroll to it */
+  editorRef?: React.RefObject<HTMLDivElement | null>
 }
 
-const INDENT = "    "
 const LANG_KEY = "cb_language"
 const OUT_KEY = "cb_output"
 const MIN_OUT = 56
+
+/** The box while the editor loads, and the editor itself if its file cannot be loaded (a tab older than the last deploy). */
+const PlainEditor = ({ initialCode, canEdit, onChange }: CodeEditorProps) => (
+  <textarea
+    defaultValue={initialCode}
+    onChange={(e) => onChange(e.target.value)}
+    disabled={!canEdit}
+    spellCheck={false}
+    autoCapitalize="off"
+    autoCorrect="off"
+    autoComplete="off"
+    wrap="off"
+    className="absolute inset-0 resize-none bg-transparent p-3 text-text [tab-size:4] focus:outline-none"
+    aria-label="Code editor"
+  />
+)
+
+const CodeEditor = lazy(() => import("./CodeEditor").catch(() => ({ default: PlainEditor })))
 
 /** open or folded, and the height the player dragged it to (0: as tall as its content) */
 type Output = { open: boolean; height: number }
@@ -60,11 +79,10 @@ export const CodePanel = ({
   disabled = false,
   disabledReason,
   draftKey,
-  textareaRef,
+  editorRef,
 }: CodePanelProps) => {
   const [code, setCode] = useState(() => (draftKey ? read(draftKey) ?? "" : ""))
   const [language, setLanguage] = useState<Language>(() => (read(LANG_KEY) === "cpp" ? "cpp" : "python"))
-  const tabMovesFocus = useRef(false)
   const uid = useId()
   const [sent, setSent] = useState<Sent | null>(null)
   const [out, setOutState] = useState<Output>(() => {
@@ -109,36 +127,6 @@ export const CodePanel = ({
     submit()
   }
 
-  const handleKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
-    const el = e.currentTarget
-    if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
-      e.preventDefault()
-      submit()
-      return
-    }
-    if (e.key === "Escape") {
-      tabMovesFocus.current = true // Esc, then Tab leaves the editor (no keyboard trap)
-      return
-    }
-    if (e.key !== "Tab" || tabMovesFocus.current || e.altKey || e.ctrlKey || e.metaKey) {
-      tabMovesFocus.current = false
-      return
-    }
-    e.preventDefault()
-    const { selectionStart: start, selectionEnd: end, value } = el
-    if (e.shiftKey) {
-      const lineStart = value.lastIndexOf("\n", start - 1) + 1
-      const spaces = value.slice(lineStart, lineStart + INDENT.length).match(/^ */)?.[0].length ?? 0
-      if (!spaces) return
-      el.setSelectionRange(lineStart, lineStart + spaces)
-      if (!document.execCommand("delete")) el.setRangeText("", lineStart, lineStart + spaces, "end")
-      el.setSelectionRange(Math.max(lineStart, start - spaces), Math.max(lineStart, end - spaces))
-    } else if (!document.execCommand("insertText", false, INDENT)) {
-      el.setRangeText(INDENT, start, end, "end") // execCommand keeps undo; this is the fallback
-    }
-    setCode(el.value)
-  }
-
   return (
     <form ref={formRef} onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col gap-3" aria-label="Code editor panel">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -167,21 +155,14 @@ export const CodePanel = ({
         </span>
       </div>
 
-      <textarea
-        ref={textareaRef}
-        value={code}
-        onChange={(e) => setCode(e.target.value)}
-        onKeyDown={handleKeyDown}
-        disabled={!canEdit}
-        placeholder={language === "python" ? "# read input(), print the answer" : "// read stdin, print the answer"}
-        spellCheck={false}
-        autoCapitalize="off"
-        autoCorrect="off"
-        autoComplete="off"
-        wrap="off"
-        className="min-h-72 flex-1 rounded-lg max-xl:resize-y xl:min-h-32 xl:resize-none border border-input-border bg-bg p-3 font-mono text-sm leading-6 text-text [tab-size:4] placeholder:text-sub focus:border-accent focus:outline-none disabled:opacity-60"
-        aria-label="Code editor"
-      />
+      <div
+        ref={editorRef}
+        className={`relative min-h-72 flex-1 overflow-hidden rounded-lg border border-input-border bg-bg font-mono text-sm leading-6 focus-within:border-accent max-xl:resize-y xl:min-h-32 pointer-coarse:text-base ${canEdit ? "" : "opacity-60"}`}
+      >
+        <Suspense fallback={<PlainEditor initialCode={code} language={language} canEdit={false} onChange={setCode} onSubmit={submit} />}>
+          <CodeEditor initialCode={code} language={language} canEdit={canEdit} onChange={setCode} onSubmit={submit} />
+        </Suspense>
+      </div>
 
       {out.open && (
         <Splitter

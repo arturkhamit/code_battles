@@ -50,6 +50,9 @@
   --color-gold: #f9e2af;
   --color-silver: #c3c9e0;
   --color-bronze: #e2a882;
+  /* code in the editor, next to accent (keywords), bronze (numbers), yellow (functions) and sub (comments) */
+  --color-code-string: #a6d9a0;
+  --color-code-type: #8fd6d0;
   /* raised rows inside a card (list items, stat tiles) */
   --color-surface-2: #232740;
   /* filled controls: a secondary button, the selected option of a segmented track; -4 is their hover */

@@ -67,7 +67,7 @@ export const TrainingPage = () => {
   const { task, error, item } = useTask(selectedId, rows)
   const [submit, setSubmit] = useState<{ id: number | null; status: SubmitStatus }>({ id: null, status: { kind: "none" } })
   const [cooldown, setCooldown] = useState(0)
-  const editorRef = useRef<HTMLTextAreaElement>(null)
+  const editorRef = useRef<HTMLDivElement>(null)
   // ready: the catalog is in and the chosen task has loaded (its "Pick for battle" button is a target)
   const guide = useGuide("training", { ready: rows.length > 0 && (selectedId === null || task !== null || error !== null) })
   usePageTitle(task && taskId ? task.name : "Training")
@@ -110,7 +110,7 @@ export const TrainingPage = () => {
     cooldown > 0 && status.kind === "error" ? { kind: "error", message: throttledMessage(cooldown) } : status
   const solve = () => {
     editorRef.current?.scrollIntoView({ behavior: "smooth", block: "center" })
-    editorRef.current?.focus({ preventScroll: true })
+    editorRef.current?.querySelector<HTMLElement>("[role=textbox], textarea")?.focus({ preventScroll: true })
   }
 
   const [catalogW, setCatalogW] = useState(() => {
@@ -202,7 +202,7 @@ export const TrainingPage = () => {
             disabled={selectedId === null || cooldown > 0}
             disabledReason={cooldown > 0 ? `You can submit again in ${cooldown} s.` : undefined}
             draftKey={selectedId ? `cb_draft_${selectedId}` : undefined}
-            textareaRef={editorRef}
+            editorRef={editorRef}
           />
         </FloatingCard>
       </Panes>
