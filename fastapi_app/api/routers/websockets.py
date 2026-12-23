@@ -211,6 +211,9 @@ async def _on_start(conn: Conn) -> None:
     if conn.role != "player":
         await conn.ws.send_json(error_event("spectator_forbidden", "Spectators cannot start the battle"))
         return
+    if conn.ranked:  # it starts when everybody is here: by hand one player would see the task first
+        await conn.ws.send_json(error_event("forbidden", "A ranked battle starts by itself"))
+        return
     redis = get_redis()
     if await redis.exists(f"battle:{conn.battle_id}:finished"):
         await conn.ws.send_json(error_event("battle_over", "Battle is over"))

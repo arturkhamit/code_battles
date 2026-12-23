@@ -35,3 +35,13 @@ def test_the_seated_players_of_a_ranked_battle_join_as_before(internal, ranked):
     for u in (a, b):
         response = join(internal, battle, u)
         assert (response.status_code, response.json()["role"]) == (200, "player")
+
+
+def test_the_invite_code_does_not_tell_the_task_of_a_ranked_battle(api, internal, ranked):
+    battle, a, _ = ranked  # a is the creator
+    joined = internal("patch", f"/internal/battles/join/{battle.id}/", {"user_id": a.id})
+    assert joined.status_code == 200
+    assert joined.json()["invite_code"] is None and joined.json()["task_id"] is None
+
+    api.force_authenticate(a)
+    assert api.get(f"/api/battles/invite/{battle.invite_code}/").status_code == 404

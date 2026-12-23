@@ -64,7 +64,8 @@ class BattleInviteView(APIView):
     """GET /api/battles/invite/<code>/ -> summary of the battle that has this code.
 
     Private battles answer too: knowing the code is the key. The lookup is throttled
-    so that codes cannot be guessed.
+    so that codes cannot be guessed. Ranked battles do not: nobody is invited to them, and the
+    answer would name the task before the start.
     """
 
     throttle_classes = [InviteLookupThrottle]
@@ -72,7 +73,7 @@ class BattleInviteView(APIView):
     def get(self, request, code):
         battle = None
         if INVITE_CODE_RE.fullmatch(code):  # anything else cannot be a code (and may not be a valid query value)
-            battle = with_players_count(Battle.objects.filter(invite_code=code)).first()
+            battle = with_players_count(Battle.objects.filter(invite_code=code, ranked=False)).first()
         if battle is None:
             raise NotFound("No battle has this invite code.")
 

@@ -49,6 +49,18 @@ async def test_everybody_arrives_and_the_battle_starts_without_the_start_button(
     assert "match_cancelled" not in ws_a.events()
 
 
+async def test_a_player_cannot_start_a_ranked_battle_by_hand(server):
+    battle, (a, b) = ranked_battle(server)
+    ws_a, _ = await arrive(server, battle, a)  # the creator, and Django has both players seated
+    await ws_a.send(action="start_battle_request")
+    refused = await ws_a.wait_for("error")
+    assert refused["data"]["code"] == "forbidden"
+    assert server.fake.battles[battle]["status"] == "pending"
+
+    ws_b, _ = await arrive(server, battle, b)
+    await ws_b.wait_for("battle_started")
+
+
 async def test_ffa_of_three_waits_for_the_third_player(server):
     battle, (a, b, c) = ranked_battle(server, n=3, type="group")
     ws_a, _ = await arrive(server, battle, a)
@@ -146,7 +158,8 @@ async def test_forfeit_clocks_are_rearmed_when_a_player_returns_after_a_restart(
     await ws_b.wait_for("battle_started")
     await ws_a.close()
     await ws_b.close()
-    await _eventually(lambda: len(battle_flow._forfeits) == 2)  # noqa: SLF001
+    # not a count: sockets that earlier tests left open may close now and arm timers of their own
+    await _eventually(lambda: {(battle, a), (battle, b)} <= battle_flow._forfeits.keys())  # noqa: SLF001
     for timer in battle_flow._forfeits.values():  # noqa: SLF001
         timer.cancel()
     battle_flow._forfeits.clear()  # noqa: SLF001  (what a restart of this process does)

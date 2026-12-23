@@ -11,7 +11,7 @@ class BattleJoinView(APIView):
     """PATCH /internal/battles/join/<id>/  {"user_id", "role"?: "player"|"spectator", "invite_code"?}
 
     200 {id, role, status, battle_status, type, ranked, max_participants, players_count, task_id,
-         creator_id, creator_username, duration (minutes), invite_code (the creator only, else null)};
+         creator_id, creator_username, duration (minutes), invite_code (the creator of an unranked battle only, else null)};
     task_id is null in a ranked battle that has not started;
     a user who is already in the battle gets 200 with the role he has.
     403 private battle without the right invite_code, or a ranked battle for a non-participant; 404 unknown battle or user;
@@ -42,7 +42,9 @@ class BattleJoinView(APIView):
                 "creator_id": battle.creator_id,
                 "creator_username": battle.creator.username,
                 "duration": battle.duration,
-                "invite_code": battle.invite_code if participant.user_id == battle.creator_id else None,
+                "invite_code": (
+                    battle.invite_code if participant.user_id == battle.creator_id and not battle.ranked else None
+                ),
             },
             status=status.HTTP_200_OK,
         )
