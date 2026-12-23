@@ -179,8 +179,13 @@ async def recover_started() -> None:
     """A battle Django runs and Redis knows nothing about (its start got lost on the way back, or
     Redis lost its data) would never end: put it back on the clock."""
     redis = get_redis()
+    # decided, Django has not taken the result yet: the finished flag may expire before it does.
+    # Read before the list: a result delivered in between is off that list
+    decided = await django.queued_results()
     for battle in await django.active_battles():
         battle_id = battle["id"]
+        if battle_id in decided:
+            continue
         if not await redis.exists(f"battle:{battle_id}:deadline", f"battle:{battle_id}:finished"):
             logger.warning("Recovered a running battle", extra={"battle_id": battle_id})
             await begin(battle_id, float(battle["deadline"]))

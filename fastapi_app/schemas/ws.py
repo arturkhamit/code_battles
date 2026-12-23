@@ -43,6 +43,7 @@ class RoleAssigned(BaseModel):
     # for the lobby header; optional so an older Django answer still validates
     creator_username: str | None = None
     duration: float | None = None  # minutes
+    invite_code: str | None = None  # the creator only: his invite link works from any device
     ranked: bool = False  # matchmaking battle: starts by itself, leaving for long forfeits
 
 

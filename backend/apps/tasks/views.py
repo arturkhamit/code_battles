@@ -54,7 +54,7 @@ def filter_tasks(queryset, params):
     """
     if search := params.get("search", "").strip()[:SEARCH_MAX]:
         match = Q(name__icontains=search)
-        if search.lstrip("#").isdigit():
+        if search.lstrip("#").isdecimal():
             match |= Q(id=int(search.lstrip("#")))
         queryset = queryset.filter(match)
 
@@ -150,7 +150,7 @@ class TaskFacetsView(APIView):
             cursor.execute(
                 f"SELECT tag, COUNT(*) FROM {Task._meta.db_table}, "  # noqa: S608 (no user input)
                 "jsonb_array_elements_text(cf_tags) AS tag "
-                "WHERE jsonb_typeof(cf_tags) = 'array' GROUP BY tag ORDER BY 2 DESC, 1"
+                "WHERE jsonb_typeof(cf_tags) = 'array' AND tag <> '' GROUP BY tag ORDER BY 2 DESC, 1"
             )
             tags = [{"value": tag, "count": n} for tag, n in cursor.fetchall()]
         return Response(

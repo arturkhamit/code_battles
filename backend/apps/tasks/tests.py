@@ -337,7 +337,7 @@ def catalog(db):
     make(1, "Watermelon", 800, ["math", "brute force"], 2, 1, 64, 1)
     make(2, "Graph walk", 1500, ["graphs", "dfs and similar"], 2, 2, 256, 3)
     make(3, "Hard graphs", 2400, ["graphs", "math"], 2, 4, 512, 2)
-    make(4, "Chef and brackets", 0, [], 1, None, 0, 0, difficulty=0)  # unknown, no limits
+    make(4, "Chef and brackets", 0, [""], 1, None, 0, 0, difficulty=0)  # unknown, no limits
     make(5, "Aizu square", None, [], 6, 1, 128, 4, difficulty=2)  # medium by the enum
 
 
@@ -417,6 +417,7 @@ def test_task_list_item_is_readable_without_the_full_task(api, settings, catalog
         None, None, None,
     )  # fmt: skip
     assert no_limits["source_label"] == "CodeChef"
+    assert no_limits["cf_tags"] == []
 
 
 @pytest.mark.parametrize(
@@ -436,6 +437,11 @@ def test_make_excerpt(text, excerpt):
     assert len(result) <= EXCERPT_CHARS
 
 
+def test_search_takes_a_superscript_digit_for_text(api, settings, catalog):
+    assert ids(api, settings, "search=²") == []  # "²".isdigit() is True, int("²") is an error
+
+
+@pytest.mark.django_db
 def test_task_facets(api, settings, catalog):
     response = api.get("/internal/tasks/facets/", **internal(settings))
     assert response.status_code == 200

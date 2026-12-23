@@ -201,6 +201,17 @@ def outbox_entry(battle_id: int, winner_id: int | None) -> str:
     return json.dumps({"battle_id": battle_id, "winner_id": winner_id})
 
 
+async def queued_results() -> set[int]:
+    """Battles whose result waits for Django."""
+    ids = set()
+    for raw in await get_redis().lrange(OUTBOX_KEY, 0, -1):
+        try:
+            ids.add(int(json.loads(raw)["battle_id"]))
+        except (ValueError, KeyError, TypeError):
+            continue  # deliver() logs and drops it
+    return ids
+
+
 async def deliver(raw: str, retries: int = 2) -> bool:
     """Send one outbox entry and take it out of the outbox. False: Django cannot take it now, it
     stays for outbox_worker. A second delivery is harmless: Django accepts a repeat."""

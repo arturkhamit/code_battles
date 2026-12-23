@@ -175,4 +175,5 @@ class FakeDjango:
             "max_participants": battle["max"], "players_count": self.players(battle),
             "task_id": battle["task"], "creator_id": battle["creator"],
             "creator_username": f"user{battle['creator']}", "duration": battle["duration"] / 60,
+            "invite_code": battle["invite"] if user_id == battle["creator"] else None,
         })

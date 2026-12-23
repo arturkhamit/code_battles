@@ -79,7 +79,15 @@ def test_join_answers_with_the_role_and_the_state_of_the_battle(internal, make_b
         "creator_id": battle.creator_id,
         "creator_username": battle.creator.username,
         "duration": battle.duration,
+        "invite_code": None,
     }
+
+
+def test_only_the_creator_gets_the_invite_code(internal, make_battle, make_user):
+    creator, guest = make_user(), make_user()
+    battle = make_battle(creator=creator)
+    assert join(internal, battle, creator).json()["invite_code"] == battle.invite_code
+    assert join(internal, battle, guest).json()["invite_code"] is None
 
 
 def test_join_is_idempotent_and_a_player_stays_a_player(internal, duel):

@@ -351,6 +351,37 @@ async def test_a_battle_missing_from_redis_is_put_back_on_the_clock_and_ends(ser
     server.fake.battles[battle]["status"] = "finished"
 
 
+async def test_a_queued_result_outlives_the_finished_flag(server, redis_sync, monkeypatch):
+    """Django lists battles but refuses results for over an hour: the battle must not run again."""
+    from services import battle_flow
+
+    battle = next_id()
+    entry = django_callbacks.outbox_entry(battle, 7)
+
+    async def active():
+        return [{"id": battle, "deadline": time.time() + 60}]
+
+    async def queued():
+        return {json.loads(entry)["battle_id"]}
+
+    monkeypatch.setattr(django_callbacks, "active_battles", active)
+    monkeypatch.setattr(django_callbacks, "queued_results", queued)
+    server.on_loop(battle_flow.recover_started())
+    assert redis_sync.get(f"battle:{battle}:deadline") is None
+
+
+async def test_queued_results_reads_the_outbox(server, redis_sync, monkeypatch):
+    battle = next_id()
+
+    async def refuse(raw, retries=2):
+        return False  # Django does not take it
+
+    monkeypatch.setattr(django_callbacks, "deliver", refuse)
+    redis_sync.rpush(django_callbacks.OUTBOX_KEY, django_callbacks.outbox_entry(battle, 7), "junk")
+    assert battle in server.on_loop(django_callbacks.queued_results())
+    redis_sync.delete(django_callbacks.OUTBOX_KEY)
+
+
 async def test_a_result_survives_a_process_killed_right_after_the_decision(server, monkeypatch):
     from services import battle_flow
 

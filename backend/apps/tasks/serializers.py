@@ -111,6 +111,7 @@ class TaskListSerializer(serializers.ModelSerializer):
     """
 
     cf_rating = serializers.SerializerMethodField()
+    cf_tags = serializers.SerializerMethodField()
     source_label = serializers.CharField(read_only=True)
     source_slug = serializers.CharField(read_only=True)
     memory_limit_mb = serializers.SerializerMethodField()
@@ -134,6 +135,9 @@ class TaskListSerializer(serializers.ModelSerializer):
 
     def get_cf_rating(self, task) -> int | None:
         return task.cf_rating or None  # 0 means "no rating"
+
+    def get_cf_tags(self, task) -> list[str]:
+        return [t for t in task.cf_tags or [] if t]  # the dataset writes "no tags" as [""]
 
     def get_memory_limit_mb(self, task) -> int | None:
         return task.memory_limit_bytes // 2**20 if task.memory_limit_bytes else None
