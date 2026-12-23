@@ -55,7 +55,9 @@ def container_options(
     host = {
         "network_mode": "none",
         "read_only": True,
-        "init": True,
+        # no init: it would share the uid and hold the stdout the verdict goes to. The judge is PID 1
+        # (non-dumpable, so its /proc/1/fd is closed to the program) and reaps the orphans itself
+        "init": False,
         # /work is where the program lives and runs (exec); /tmp is scratch (no exec)
         "tmpfs": {
             "/tmp": "rw,noexec,nosuid,nodev,size=16m,mode=1777",  # noqa: S108

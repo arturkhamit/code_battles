@@ -29,7 +29,7 @@ def test_the_spec_has_every_hardening_option():
     )
     host, create = options.host, options.create
     assert host["network_mode"] == "none"
-    assert host["read_only"] is True and host["init"] is True
+    assert host["read_only"] is True and host["init"] is False
     assert host["cap_drop"] == ["ALL"] and host["security_opt"] == ["no-new-privileges:true"]
     assert host["pids_limit"] == 64
     assert host["mem_limit"] == host["memswap_limit"] == 100 * spec.MIB  # no swap

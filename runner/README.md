@@ -15,8 +15,8 @@ FastAPI --HTTP, Bearer RUNNER_TOKEN--> runner --tcp--> docker-socket-proxy --> /
   `put_archive` is not used: Docker refuses it for a read-only container and cannot see a tmpfs.
 - The judge (`sandbox/judge/judge.py`, stdlib only, inside each sandbox image) keeps the tests in its
   own memory, runs every test as a separate process with its own deadline, and is non-dumpable.
-- The program can write to the container's stdout through its init (`/proc/1/fd/1`), so the runner sends a
-  random nonce with the job and believes only the line that carries it. No such line is `RE`, never `OK`.
+- The judge is PID 1 (no init), so no process of the program's uid exposes the container's stdout. The runner
+  also sends a random nonce with the job and believes only the line that carries it. No such line is `RE`, never `OK`.
 - Verdicts: OK, WA, TLE, RE, MLE, CE. Public tests first, then hidden (private + generated) to the first
   failure. Comparison is line by line, trailing whitespace and trailing empty lines ignored.
   A failed hidden test is only a number and a verdict.

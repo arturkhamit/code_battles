@@ -50,8 +50,8 @@ def _first_json_line(data: bytes) -> tuple[dict | None, bytes]:
 
 
 def _signed_answer(data: bytes, nonce: str) -> dict | None:
-    """The judge's line. The program can write to the container's stdout too (through its init),
-    but it does not know this run's nonce."""
+    """The judge's line. Should the program ever reach the container's stdout (it once did, through
+    an init process), it still does not know this run's nonce."""
     for line in data.split(b"\n"):
         if nonce.encode() in line:
             answer, _ = _first_json_line(line)

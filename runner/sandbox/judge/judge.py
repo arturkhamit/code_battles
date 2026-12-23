@@ -7,9 +7,9 @@ Nothing here comes from argv: the runner sends everything through stdin (a tar s
 by itself, so the judge never waits for an EOF that Docker may not deliver). The tests live in
 THIS process's memory and never touch the disk, so the user's program, which runs under the same
 uid, cannot read the expected outputs. The judge makes itself non-dumpable (no ptrace, no
-/proc/<pid>/mem for the program). Its stdout is NOT private: the container's init holds the same
-one and the program can write there (/proc/1/fd/1). So the answer of `run` carries the nonce the
-runner put into job.json, which the program cannot read; the runner ignores every other line.
+/proc/<pid>/mem or fd for the program) and is PID 1 of the container: no other process holds its
+stdout. On top of that the answer of `run` carries the nonce the runner put into job.json, which
+the program cannot read; the runner ignores every other line.
 A program can at worst kill the judge or spoil its answer, and that is never "OK".
 
 Every test is a separate process in its own session with its own deadline, stdout and stderr in
@@ -93,6 +93,18 @@ def kill_stragglers(pgid: int | None) -> None:
             os.kill(target, signal.SIGKILL)
         except (ProcessLookupError, PermissionError):
             pass
+
+
+def end_test(pgid: int) -> None:
+    """Nothing of the program outlives its test. As PID 1 the judge inherits the orphans: unreaped
+    they would eat the pids limit, and one still alive could disturb the next test."""
+    kill_stragglers(pgid)
+    while KILL_ALL:
+        try:
+            os.waitpid(-1, 0)
+        except ChildProcessError:
+            return
+        kill_stragglers(None)
 
 
 def _prepare_child(stack_bytes: int) -> None:
@@ -213,7 +225,7 @@ def run_one(argv: list[str], data: bytes, expected: bytes, limit_s: float, stack
         sel.close()
         proc.stdout.close()
         proc.stderr.close()
-        kill_stragglers(proc.pid)
+        end_test(proc.pid)
         proc.returncode = 0 if status is None else os.waitstatus_to_exitcode(status)
 
     # ru_maxrss of a forked child starts at the judge's own peak (exec keeps the parent's high-water

@@ -1,6 +1,5 @@
-"""Which line of the container's stdout the runner believes. The program under test shares a uid with
-the container's init, so it can write to that stdout through /proc/1/fd/1: only the line with this
-run's nonce is the judge's. No Docker: _exec is replaced."""
+"""Which line of the container's stdout the runner believes. The program under test
+once reached that stdout through /proc/1/fd/1: only the line with this run's nonce is the judge's. No Docker: _exec is replaced."""
 
 import json
 
