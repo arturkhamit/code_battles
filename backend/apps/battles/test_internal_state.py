@@ -52,12 +52,9 @@ def test_state_of_an_unknown_battle_is_404_and_needs_the_internal_token(api, int
     assert api.get(f"/internal/battles/{battle.id}/state/").status_code == 403
 
 
-def test_join_and_the_list_tell_whether_the_battle_is_ranked(internal, ranked, make_battle, make_user):
+def test_join_tells_whether_the_battle_is_ranked(internal, ranked, make_battle, make_user):
     battle, a, _ = ranked
     joined = internal("patch", f"/internal/battles/join/{battle.id}/", {"user_id": a.id}).json()
     assert joined["ranked"] is True
     plain = make_battle()
     assert internal("patch", f"/internal/battles/join/{plain.id}/", {"user_id": make_user().id}).json()["ranked"] is False
-
-    listed = {b["id"]: b for b in internal("get", "/internal/battles/").json()}
-    assert (listed[battle.id]["ranked"], listed[plain.id]["ranked"]) == (True, False)

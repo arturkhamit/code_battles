@@ -77,10 +77,11 @@ class LeaderboardView(APIView):
         if q:
             profiles = profiles.filter(user__username__icontains=q[:20])
 
-        profiles = profiles.annotate(rank=selectors.rank_annotation()).order_by("-rating", "id")
+        profiles = profiles.order_by("-rating", "id")
         paginator = RatingsPagination()
         page = paginator.paginate_queryset(profiles, request)
-        rows = [selectors.stats(p.user.username, p, p.rank) for p in page]
+        ranks = selectors.ranks_of({p.rating or config.START for p in page})
+        rows = [selectors.stats(p.user.username, p, ranks[p.rating or config.START]) for p in page]
         body = paginator.get_paginated_response(rows).data
         return Response({**body, "me": self._me(request.user)})
 

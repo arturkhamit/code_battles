@@ -1,26 +1,19 @@
-from rest_framework import serializers, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.battles.models import Battle
 from apps.battles.permissions import IsInternalService
-from apps.battles.serializers.battle_list import BattleListSerializer
 
 
-class BattlesView(APIView):
-    """GET /internal/battles/?status=pending|active|finished"""
+class ActiveBattlesView(APIView):
+    """GET /internal/battles/active/ -> [{id, deadline: epoch seconds}], every running battle.
+
+    FastAPI compares it with its timers, so a battle whose start it missed still ends in time.
+    """
 
     authentication_classes = []
     permission_classes = [IsInternalService]
 
-    def get(self, request, *args, **kwargs):
-        battles = Battle.objects.all()
-        wanted = request.query_params.get("status")
-        if wanted is not None:
-            if wanted not in Battle.Status.values:
-                raise serializers.ValidationError(
-                    {"status": f"Unknown status, expected one of: {', '.join(Battle.Status.values)}."}
-                )
-            battles = battles.filter(status=wanted)
-        serializer = BattleListSerializer(battles, many=True)
-        return Response(serializer.data, status=status.HTTP_200_OK)
+    def get(self, request):
+        battles = Battle.objects.filter(status=Battle.Status.ACTIVE).only("start_time", "duration")
+        return Response([{"id": b.pk, "deadline": b.deadline} for b in battles if b.deadline])

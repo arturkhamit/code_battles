@@ -1,7 +1,6 @@
 """Read side of the rating: the queries and the shapes the API answers with."""
 
-from django.db.models import Count, OuterRef, Subquery, Value
-from django.db.models.functions import Coalesce
+from django.db.models import Count
 
 from apps.accounts.models import Profile
 from apps.ratings import config, leagues
@@ -16,19 +15,11 @@ def rank_of(rating: int) -> int:
     return 1 + qualified().filter(rating__gt=rating).count()
 
 
-def rank_annotation():
-    """1 + the number of leaderboard players with a higher rating. A subquery rather than a
-    window function: filters (q, league) must not change a player's place."""
-    better = (
-        qualified()
-        .filter(rating__gt=OuterRef("rating"))
-        .order_by()
-        .annotate(one=Value(1))
-        .values("one")
-        .annotate(n=Count("pk"))
-        .values("n")
-    )
-    return 1 + Coalesce(Subquery(better), 0)
+def ranks_of(ratings) -> dict[int, int]:
+    """{rating: rank} for the rows of one page, in one grouped query: a subquery per row made
+    deep pages take a minute. Counted over the whole table, so filters do not change a place."""
+    totals = list(qualified().order_by().values_list("rating").annotate(n=Count("pk")))
+    return {r: 1 + sum(n for rating, n in totals if (rating or 0) > r) for r in ratings}
 
 
 def stats(username: str, profile: Profile | None, rank: int | None) -> dict:

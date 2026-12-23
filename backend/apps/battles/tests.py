@@ -15,7 +15,7 @@ BATTLE = {
 
 # every route that only FastAPI may call
 INTERNAL_ROUTES = [
-    ("get", "/internal/battles/"),
+    ("get", "/internal/battles/active/"),
     ("get", "/internal/battles/1/state/"),
     ("patch", "/internal/battles/join/1/"),
     ("patch", "/internal/battles/leave/1/"),
@@ -24,6 +24,7 @@ INTERNAL_ROUTES = [
     ("delete", "/internal/battles/delete/1/"),
     ("get", "/internal/tasks/"),
     ("get", "/internal/tasks/1/"),
+    ("get", "/internal/tasks/1/info/"),
 ]
 
 
@@ -66,13 +67,13 @@ def test_internal_route_with_bad_credentials_is_403(api, settings, kind):
         "no_scheme": settings.INTERNAL_API_TOKEN,
         "wrong_scheme": f"Token {settings.INTERNAL_API_TOKEN}",
     }[kind]
-    response = api.get("/internal/battles/", HTTP_AUTHORIZATION=header)
+    response = api.get("/internal/battles/active/", HTTP_AUTHORIZATION=header)
     assert response.status_code == 403
 
 
 @pytest.mark.django_db
 def test_internal_route_with_valid_token_is_200(api, settings):
-    response = api.get("/internal/battles/", **bearer(settings.INTERNAL_API_TOKEN))
+    response = api.get("/internal/battles/active/", **bearer(settings.INTERNAL_API_TOKEN))
     assert response.status_code == 200
     assert response.json() == []
 

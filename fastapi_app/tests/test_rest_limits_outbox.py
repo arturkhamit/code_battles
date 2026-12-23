@@ -155,6 +155,17 @@ async def test_info_has_public_tests_only(server):
         assert secret not in blob
 
 
+async def test_info_never_asks_for_the_hidden_tests_and_is_limited_per_user(server, monkeypatch):
+    from services import limits
+
+    monkeypatch.setattr(limits, "TASK_INFO_PER_MINUTE", 2)
+    server.fake.task_requests.clear()
+    user = next_id()
+    codes = [(await server.rest("GET", "/api/tasks/1/info", user)).status_code for _ in range(3)]
+    assert codes == [200, 200, 429]
+    assert server.fake.task_requests == []  # the full task was never loaded
+
+
 async def test_rest_submit_hides_the_hidden_test(server):
     response = await server.rest(
         "POST", "/api/tasks/1/submit", next_id(), json={"language": "python", "code": FAIL_HIDDEN}
@@ -273,7 +284,7 @@ async def test_outbox_drops_an_entry_django_refuses_for_good(server, redis_sync,
     assert (battle, 5) not in server.fake.finishes
 
 
-async def test_django_client_retries_idempotent_calls_but_not_start(server):
+async def test_django_client_retries_idempotent_calls(server):
     calls = []
 
     def flaky(request):
@@ -288,9 +299,8 @@ async def test_django_client_retries_idempotent_calls_but_not_start(server):
         assert await django_callbacks.join(1, 2) == {"ok": True}
         assert len(calls) == 3
         calls.clear()
-        with pytest.raises(django_callbacks.DjangoError) as err:
-            await django_callbacks.start_battle(1, 2)
-        assert err.value.unavailable and len(calls) == 1  # start: one try
+        assert await django_callbacks.start_battle(1, 2) == {"ok": True}
+        assert len(calls) == 3
     finally:
         await django_callbacks._client.aclose()
         django_callbacks._client = original
@@ -312,6 +322,64 @@ async def test_rearm_timers_after_restart_fires_time_up(server, redis_sync):
     messages = [json.loads(m["data"]) for m in _drain(pubsub)]
     assert any(m["event"] == "battle_finished" and m["data"]["reason"] == "time_up" for m in messages)
     assert redis_sync.get(f"battle:{battle}:deadline") is None
+
+
+async def test_a_start_whose_answer_was_lost_still_starts_the_battle(server):
+    battle, a, b, ws_a, ws_b = await two_players(server)
+    server.fake.lose_start_answer = True  # the first try only: a repeat gets the deadline
+    try:
+        await ws_a.send(action="start_battle_request")
+        await ws_b.wait_for("battle_started")
+    finally:
+        server.fake.lose_start_answer = False
+
+
+async def test_a_battle_missing_from_redis_is_put_back_on_the_clock_and_ends(server, redis_sync):
+    from services import battle_flow
+
+    battle, a, b, ws_a, ws_b = await two_players(server)
+    server.fake.battles[battle].update(status="active", deadline=time.time() + 1.5)
+    server.on_loop(battle_flow.recover_started())
+    await ws_a.wait_for("battle_started")
+    done = await ws_a.wait_for("battle_finished")
+    assert done["data"]["reason"] == "time_up"
+    await _eventually(lambda: (battle, None) in server.fake.finishes)
+
+    server.fake.battles[battle]["status"] = "active"  # Django has not heard yet: decided is decided
+    server.on_loop(battle_flow.recover_started())
+    assert redis_sync.get(f"battle:{battle}:deadline") is None
+    server.fake.battles[battle]["status"] = "finished"
+
+
+async def test_a_result_survives_a_process_killed_right_after_the_decision(server, monkeypatch):
+    from services import battle_flow
+
+    async def killed(raw):
+        pass
+
+    battle = next_id()
+    real = django_callbacks.deliver
+    # the immediate delivery dies with the process; only the worker's call (retries=0) works
+    monkeypatch.setattr(django_callbacks, "deliver", lambda raw, retries=2: real(raw, 0) if retries == 0 else killed(raw))
+    assert server.on_loop(battle_flow.finish_battle(battle, 7, "user7", "solved")) is True
+    assert server.on_loop(battle_flow.finish_battle(battle, None, None, "time_up")) is False
+    await _eventually(lambda: (battle, 7) in server.fake.finishes, timeout=10)
+
+
+async def test_no_submission_after_the_deadline_even_if_the_timer_is_late(server, redis_sync, monkeypatch):
+    battle, a, b, ws_a, ws_b = await two_players(server)
+    redis_sync.set(f"battle:{battle}:deadline", time.time() - 1)
+    await ws_b.send(action="submit_code", language="python", code=CORRECT)
+    assert (await ws_b.wait_for("error"))["data"]["code"] == "battle_over"
+
+
+async def test_more_than_a_hundred_battles_at_once(server):
+    sockets = await asyncio.gather(*(server.connect(server.battle(u), u) for u in [next_id() for _ in range(130)]))
+    try:
+        await asyncio.gather(*(ws.wait_for("role_assigned", timeout=20) for ws in sockets))
+        assert (await server.rest("GET", "/ready")).status_code == 200
+    finally:
+        await asyncio.gather(*(ws.close() for ws in sockets))
 
 
 def _drain(pubsub):

@@ -241,8 +241,12 @@ async def _on_submit(conn: Conn, msg: SubmitCode) -> None:
     if await redis.exists(f"battle:{conn.battle_id}:finished"):
         await ws.send_json(error_event("battle_over", "Battle is over"))
         return
-    if not await redis.exists(f"battle:{conn.battle_id}:deadline"):
+    deadline = await redis.get(f"battle:{conn.battle_id}:deadline")
+    if deadline is None:
         await ws.send_json(error_event("battle_not_active", "Battle has not started"))
+        return
+    if time.time() >= float(deadline):  # the timer is late (Redis was away): still no extra time
+        await ws.send_json(error_event("battle_over", "Time is up"))
         return
 
     # The task comes from Django's join answer, never from the client's message

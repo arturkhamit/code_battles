@@ -125,6 +125,20 @@ def test_task_detail_has_the_dataset_keys_plus_id(api, settings):
 
 
 @pytest.mark.django_db
+def test_task_info_never_reads_the_hidden_tests(api, settings, django_assert_num_queries):
+    Task.objects.create(id=761, **row())
+
+    with django_assert_num_queries(1) as queries:
+        response = api.get("/internal/tasks/761/info/", **internal(settings))
+
+    assert set(response.json()) == {
+        "id", "name", "description", "time_limit", "memory_limit_bytes", "public_tests",
+    }  # fmt: skip
+    assert "private_tests" not in queries[0]["sql"] and "generated_tests" not in queries[0]["sql"]
+    assert api.get("/internal/tasks/999999/info/", **internal(settings)).status_code == 404
+
+
+@pytest.mark.django_db
 def test_task_detail_of_an_unknown_id_is_a_json_404(api, settings):
     response = api.get("/internal/tasks/999999/", **internal(settings))
     assert response.status_code == 404

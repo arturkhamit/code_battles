@@ -142,8 +142,16 @@ class TaskListSerializer(serializers.ModelSerializer):
         return make_excerpt(getattr(task, "description_head", ""))
 
 
+class TaskInfoSerializer(serializers.ModelSerializer):
+    """What a player may see. The hidden tests are megabytes: they are not even read here."""
+
+    class Meta:
+        model = Task
+        fields = ("id", "name", "description", "time_limit", "memory_limit_bytes", "public_tests")
+
+
 class TaskDetailSerializer(serializers.ModelSerializer):
-    """Everything FastAPI (/info) and the judge read: the keys the dataset rows have, plus id."""
+    """Everything the judge reads: the keys the dataset rows have, plus id."""
 
     class Meta:
         model = Task

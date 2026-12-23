@@ -10,7 +10,7 @@ from rest_framework.views import APIView
 from apps.battles.permissions import IsInternalService
 from apps.tasks.models import Task
 from apps.tasks.models.task import DIFFICULTY_LABELS, SOURCE_BY_SLUG, SOURCES
-from apps.tasks.serializers import TaskDetailSerializer, TaskListSerializer
+from apps.tasks.serializers import TaskDetailSerializer, TaskInfoSerializer, TaskListSerializer
 
 LIST_FIELDS = (
     "id", "name", "difficulty_label", "cf_rating", "cf_tags", "source", "time_limit_ms",
@@ -165,6 +165,16 @@ class TaskFacetsView(APIView):
                 "orderings": list(ORDERINGS),
             }
         )
+
+
+class TaskInfoView(RetrieveAPIView):
+    """GET /internal/tasks/<task_id>/info/ -> the statement and the public tests, 404 JSON if missing."""
+
+    authentication_classes = []
+    permission_classes = [IsInternalService]
+    serializer_class = TaskInfoSerializer
+    queryset = Task.objects.only(*TaskInfoSerializer.Meta.fields)
+    lookup_url_kwarg = "task_id"
 
 
 class TaskDetailView(RetrieveAPIView):

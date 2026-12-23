@@ -8,8 +8,9 @@ meta (the task of the battle, from Django), the time-up timers and the idle clea
   battle:{id}:idle_ttl  expires 5 minutes after the last socket left -> Django deletes the battle
   battle:{id}:autostart "1" (SET NX) once a ranked battle is being auto-started: one starter only
 
-Ranked battles (matchmaking) add two in-process timers, like the time-up ones (lost on a
-restart: Django then removes an unstarted battle itself and rates a leaver as the loser; the
+reconcile() puts lost time-up timers back every RECONCILE_INTERVAL seconds.
+
+Ranked battles (matchmaking) add two more in-process timers (lost on a restart: Django then removes an unstarted battle itself and rates a leaver as the loser; the
 forfeit timers are re-armed when somebody reconnects to the running battle):
   no-show  armed by the first player who arrives; if the others do not, the battle is deleted
   forfeit  armed when a player leaves a running battle; the last one standing wins
@@ -33,6 +34,16 @@ DEADLINE_TTL = 86400
 FINISHED_TTL = 3600
 META_TTL = 86400
 KEYSPACE_CHECK_INTERVAL = 15.0
+RECONCILE_INTERVAL = 15.0
+
+# Decide the battle once, and in the same step queue the result for Django: a process killed right
+# after this line loses nothing.
+_FINISH = """
+if not redis.call('SET', KEYS[1], '1', 'NX', 'EX', ARGV[1]) then return 0 end
+redis.call('DEL', KEYS[2])
+redis.call('RPUSH', KEYS[3], ARGV[2])
+return 1
+"""
 
 _DEADLINE_KEY = re.compile(r"^battle:(\d+):deadline$")
 _IDLE_KEY = re.compile(r"^battle:(\d+):idle_ttl$")
@@ -42,7 +53,6 @@ _no_show: dict[int, asyncio.Task] = {}
 _forfeits: dict[tuple[int, int], asyncio.Task] = {}
 
 AUTOSTART_TTL = 300
-AUTOSTART_ATTEMPTS = 3
 
 
 def remaining_seconds(deadline: float) -> float:
@@ -87,17 +97,18 @@ async def finish_battle(
     battle_id: int, winner_id: int | None, winner_username: str | None, reason: str
 ) -> bool:
     """Decide the battle once. False if somebody (another socket, the timer) already did."""
-    redis = get_redis()
-    if not await redis.set(f"battle:{battle_id}:finished", "1", nx=True, ex=FINISHED_TTL):
+    entry = django.outbox_entry(battle_id, winner_id)
+    if not await get_redis().eval(
+        _FINISH, 3, f"battle:{battle_id}:finished", f"battle:{battle_id}:deadline", django.OUTBOX_KEY,
+        FINISHED_TTL, entry,
+    ):
         return False
-    await redis.delete(f"battle:{battle_id}:deadline")
     timer = _timers.pop(battle_id, None)
     _cancel(timer)
     for key in [k for k in _forfeits if k[0] == battle_id]:
         _cancel(_forfeits.pop(key))
 
-    # Django first: the outbox keeps the result even if the publish below fails
-    spawn(django.finish_reliably(battle_id, winner_id), name=f"finish-{battle_id}")
+    spawn(django.deliver(entry), name=f"finish-{battle_id}")  # now, not at the worker's next round
     await manager.publish(
         battle_id,
         {
@@ -143,7 +154,8 @@ async def _time_up(battle_id: int, deadline: float) -> None:
 
 
 async def rearm_timers() -> int:
-    """After a restart: put a timer back on every battle that still has a deadline in Redis."""
+    """Put a timer back on every battle that has a deadline in Redis: after a restart of this
+    process, or when Redis failed at the very moment the time was up."""
     redis = get_redis()
     armed = 0
     async for key in redis.scan_iter(match="battle:*:deadline", count=200):
@@ -155,10 +167,34 @@ async def rearm_timers() -> int:
         if await redis.exists(f"battle:{battle_id}:finished"):
             await redis.delete(key)
             continue
-        arm_timer(battle_id, float(raw))
-        armed += 1
-    logger.info("Re-armed %d battle timers", armed)
+        if battle_id not in _timers:
+            arm_timer(battle_id, float(raw))
+            armed += 1
+    if armed:
+        logger.info("Re-armed %d battle timers", armed)
     return armed
+
+
+async def recover_started() -> None:
+    """A battle Django runs and Redis knows nothing about (its start got lost on the way back, or
+    Redis lost its data) would never end: put it back on the clock."""
+    redis = get_redis()
+    for battle in await django.active_battles():
+        battle_id = battle["id"]
+        if not await redis.exists(f"battle:{battle_id}:deadline", f"battle:{battle_id}:finished"):
+            logger.warning("Recovered a running battle", extra={"battle_id": battle_id})
+            await begin(battle_id, float(battle["deadline"]))
+
+
+async def reconcile() -> None:
+    """Run under supervise(): the first round is the recovery after a restart."""
+    while True:
+        await rearm_timers()
+        try:
+            await recover_started()
+        except django.DjangoError as exc:
+            logger.warning("Running battles not checked: %s", exc)
+        await asyncio.sleep(RECONCILE_INTERVAL)
 
 
 def cancel_timers() -> None:
@@ -192,22 +228,17 @@ async def _autostart(battle_id: int, creator_id: int) -> None:
     key = f"battle:{battle_id}:autostart"
     if not await redis.set(key, "1", nx=True, ex=AUTOSTART_TTL):
         return
-    for attempt in range(AUTOSTART_ATTEMPTS):
-        try:
-            data = await django.start_battle(battle_id, creator_id)
-        except django.DjangoError as exc:
-            logger.warning("Auto-start refused: %s", exc, extra={"battle_id": battle_id})
-            if exc.unavailable and attempt + 1 < AUTOSTART_ATTEMPTS:
-                await asyncio.sleep(1.0)
-                continue
-            await redis.delete(key)
-            return
-        deadline = data.get("deadline")
-        if not isinstance(deadline, (int, float)):
-            logger.error("Auto-start: Django returned no deadline", extra={"battle_id": battle_id})
-            return
-        await begin(battle_id, float(deadline))
+    try:
+        data = await django.start_battle(battle_id, creator_id)
+    except django.DjangoError as exc:
+        logger.warning("Auto-start refused: %s", exc, extra={"battle_id": battle_id})
+        await redis.delete(key)
         return
+    deadline = data.get("deadline")
+    if not isinstance(deadline, (int, float)):
+        logger.error("Auto-start: Django returned no deadline", extra={"battle_id": battle_id})
+        return
+    await begin(battle_id, float(deadline))
 
 
 async def _no_show_timer(battle_id: int) -> None:

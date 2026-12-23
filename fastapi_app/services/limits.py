@@ -6,6 +6,7 @@ numbers and a restart of the process does not reset them.
   runs per server      MAX_CONCURRENT_RUNS (sorted set of slots with an expiry: a crashed
                        process frees its slot after RUN_SLOT_TTL instead of holding it forever)
   WS connects          WS_CONNECTS_PER_MINUTE per user (fixed window)
+  task statements      TASK_INFO_PER_MINUTE per user (fixed window)
 """
 
 import math
@@ -19,6 +20,8 @@ from infrastructure.redis.client import get_redis
 # shortcut: a fixed TTL instead of a heartbeat; a run longer than this loses its slot early.
 # The runner ends a submission within ~100 s (queue 20 + compile 15 + tests 60); raise this together with that.
 RUN_SLOT_TTL = 300
+
+TASK_INFO_PER_MINUTE = 60
 
 _SLOTS_KEY = "limit:runs:slots"
 
@@ -34,24 +37,27 @@ return 1
 class RateLimited(Exception):
     def __init__(self, scope: str, retry_after: int, message: str):
         super().__init__(message)
-        self.scope = scope  # cooldown | user_runs | server_runs | ws_connect
+        self.scope = scope  # cooldown | user_runs | server_runs | ws_connect | task_info
         self.retry_after = max(1, retry_after)
         self.message = message
 
 
-async def check_ws_connect(user_id: int) -> None:
-    redis = get_redis()
-    key = f"limit:ws:{user_id}"
-    async with redis.pipeline(transaction=True) as pipe:
+async def _per_minute(scope: str, key: str, limit: int, what: str) -> None:
+    async with get_redis().pipeline(transaction=True) as pipe:
         pipe.incr(key)
         pipe.expire(key, 60, nx=True)
         pipe.ttl(key)
         count, _, ttl = await pipe.execute()
-    if count > settings.WS_CONNECTS_PER_MINUTE:
-        raise RateLimited(
-            "ws_connect", ttl if ttl > 0 else 60,
-            f"Too many connections: at most {settings.WS_CONNECTS_PER_MINUTE} per minute",
-        )
+    if count > limit:
+        raise RateLimited(scope, ttl if ttl > 0 else 60, f"Too many {what}: at most {limit} per minute")
+
+
+async def check_ws_connect(user_id: int) -> None:
+    await _per_minute("ws_connect", f"limit:ws:{user_id}", settings.WS_CONNECTS_PER_MINUTE, "connections")
+
+
+async def check_task_info(user_id: int) -> None:
+    await _per_minute("task_info", f"limit:info:{user_id}", TASK_INFO_PER_MINUTE, "tasks opened")
 
 
 @asynccontextmanager

@@ -39,6 +39,7 @@ class FakeDjango:
         self.down = False  # connection refused
         self.finish_status = 200  # what finish answers (503 simulates a Django outage)
         self.ready_status = 200
+        self.lose_start_answer = False  # Django starts the battle, FastAPI never hears of it
 
     def add_battle(self, battle_id, creator, *, type="1v1", max_participants=2, task=1,
                    invite=None, status="pending", duration_seconds=60, ranked=False):
@@ -70,6 +71,13 @@ class FakeDjango:
         if match := re.fullmatch(r"/internal/tasks/(\d+)/", path):
             self.task_requests.append(int(match.group(1)))
             return httpx.Response(200, json=TASK)
+        if match := re.fullmatch(r"/internal/tasks/(\d+)/info/", path):
+            return httpx.Response(200, json={k: TASK[k] for k in (
+                "id", "name", "description", "time_limit", "memory_limit_bytes", "public_tests")})
+        if path == "/internal/battles/active/":
+            return httpx.Response(200, json=[
+                {"id": i, "deadline": b["deadline"]} for i, b in self.battles.items()
+                if b["status"] == "active" and b.get("deadline")])
         if path == "/internal/tasks/facets/":
             return httpx.Response(200, json=FACETS)
         if path == "/internal/tasks/":
@@ -112,11 +120,15 @@ class FakeDjango:
         if action == "start":
             if user_id != battle["creator"]:
                 return httpx.Response(403, json={"detail": "Only the creator can start the battle."})
+            if battle["status"] == "active":  # a repeat: the same deadline
+                return httpx.Response(200, json={"status": "success", "deadline": battle["deadline"]})
             if battle["status"] != "pending" or self.players(battle) < 2:
                 return httpx.Response(409, json={"detail": "Cannot start: not pending or too few players."})
             battle["status"] = "active"
-            return httpx.Response(200, json={"status": "success",
-                                             "deadline": time.time() + battle["duration"]})
+            battle["deadline"] = time.time() + battle["duration"]
+            if self.lose_start_answer:
+                raise httpx.ReadTimeout("no answer", request=request)
+            return httpx.Response(200, json={"status": "success", "deadline": battle["deadline"]})
         if action == "finish":
             battle["status"] = "finished"
             self.finishes.append((battle_id, body["winner_id"]))

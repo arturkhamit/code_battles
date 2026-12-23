@@ -29,12 +29,8 @@ async def lifespan(app: FastAPI):
     background = [
         asyncio.create_task(supervise("idle listener", battle_flow.idle_listener), name="idle-listener"),
         asyncio.create_task(supervise("finish outbox", django.outbox_worker), name="finish-outbox"),
+        asyncio.create_task(supervise("battle timers", battle_flow.reconcile), name="battle-timers"),
     ]
-    try:
-        # a restart in the middle of a battle must not lose its time-up
-        await battle_flow.rearm_timers()
-    except Exception:
-        logger.exception("Could not re-arm battle timers (Redis unavailable?)")
 
     yield
 

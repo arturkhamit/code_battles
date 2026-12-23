@@ -92,8 +92,9 @@ async def get_tasks(
 
 
 @router.get("/{task_id}/info")
-async def get_task_info(task_id: int, _user: dict = Depends(get_current_user)):
-    task_data = await django.fetch_task(task_id)
+async def get_task_info(task_id: int, user: dict = Depends(get_current_user)):
+    await limits.check_task_info(user["user_id"])
+    task_data = await django.fetch_task_info(task_id)
 
     return {
         "id": task_id,

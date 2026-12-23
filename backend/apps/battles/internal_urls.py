@@ -6,10 +6,10 @@ from apps.battles.views.battle_join import BattleJoinView
 from apps.battles.views.battle_leave import BattleLeaveView
 from apps.battles.views.battle_start import BattleStartView
 from apps.battles.views.battle_state import BattleStateView
-from apps.battles.views.battles import BattlesView
+from apps.battles.views.battles import ActiveBattlesView
 
 urlpatterns = [
-    path("", BattlesView.as_view(), name="battles"),
+    path("active/", ActiveBattlesView.as_view(), name="active"),
     path("<int:battle_id>/state/", BattleStateView.as_view(), name="state"),
     path("finish/<int:battle_id>/", BattleFinishView.as_view(), name="finish"),
     path("start/<int:battle_id>/", BattleStartView.as_view(), name="start"),

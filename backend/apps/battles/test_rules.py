@@ -368,14 +368,16 @@ def test_a_group_battle_starts_with_any_number_of_players_from_two(internal, mak
     assert start(internal, battle, creator).status_code == 200
 
 
-def test_a_second_start_is_409_and_keeps_the_start_time(internal, duel):
-    battle, creator, _ = duel
-    assert start(internal, battle, creator).status_code == 200
+def test_a_second_start_answers_the_same_deadline_and_keeps_the_start_time(internal, duel):
+    battle, creator, rival = duel
+    lost = start(internal, battle, creator)
+    assert lost.status_code == 200
     first = Battle.objects.get(pk=battle.pk).start_time
 
     again = start(internal, battle, creator)
 
-    assert again.status_code == 409
+    assert (again.status_code, again.json()) == (200, lost.json())
+    assert start(internal, battle, rival).status_code == 403
     assert Battle.objects.get(pk=battle.pk).start_time == first
 
 
@@ -510,20 +512,12 @@ def test_delete_leaves_running_and_finished_battles_alone(internal, running_duel
 # --- internal list ----------------------------------------------------------
 
 
-def test_internal_list_has_ids_and_filters_by_status(internal, make_battle):
-    pending, active, finished = make_battle(), make_battle(status="active"), make_battle(status="finished")
+def test_active_list_has_only_running_battles_with_their_deadlines(internal, running_duel, make_battle):
+    battle, _, _ = running_duel
+    make_battle(), make_battle(status="finished"), make_battle(status="active")  # the last: no start_time
 
-    everything = internal("get", "/internal/battles/").json()
-    only_active = internal("get", "/internal/battles/?status=active").json()
-
-    assert {b["id"] for b in everything} == {pending.id, active.id, finished.id}
-    assert [b["id"] for b in only_active] == [active.id]
-    assert {"id", "status", "type", "task", "max_participants", "is_private"} <= set(only_active[0])
-    assert not {"invite_code", "creator"} & set(only_active[0])  # still hidden
-    for bogus in ("?status=bogus", "?status="):
-        response = internal("get", f"/internal/battles/{bogus}")
-        assert response.status_code == 400
-        assert "status" in response.json()
+    battle.refresh_from_db()
+    assert internal("get", "/internal/battles/active/").json() == [{"id": battle.id, "deadline": battle.deadline}]
 
 
 # --- events -----------------------------------------------------------------

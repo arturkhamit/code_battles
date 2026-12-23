@@ -1,4 +1,5 @@
 import secrets
+from datetime import timedelta
 
 from django.conf import settings
 from django.db import models
@@ -66,6 +67,13 @@ class Battle(models.Model):
         verbose_name = "Battle"
         verbose_name_plural = "Battles"
         indexes = [models.Index(fields=["status", "-end_time"], name="battle_status_end_idx")]
+
+    @property
+    def deadline(self) -> float | None:
+        """When a started battle runs out of time, epoch seconds."""
+        if not (self.start_time and self.duration):
+            return None
+        return (self.start_time + timedelta(minutes=self.duration)).timestamp()
 
     def __str__(self):
         return f"id -- {self.pk}\nstart -- {self.start_time}\nproblem -- {self.task}"
