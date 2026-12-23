@@ -1,9 +1,9 @@
 # Sandbox image for C++ solutions: g++ on Debian slim, plus the same Python judge as the Python image.
 # Build context: runner/sandbox (see runner/README.md):
-#   docker build -f runner/sandbox/cpp/Dockerfile -t code-battles-sandbox-cpp:1 runner/sandbox
+#   docker build -f runner/sandbox/cpp/Dockerfile -t code-battles-sandbox-cpp:dev runner/sandbox
 #
 # Base: python:3.12-slim (Debian 13 trixie slim), pinned by digest. The same digest as the Python
-# image, so both share their layers on disk. Bump on purpose, then the tag :1 -> :2.
+# image, so both share their layers on disk. Bump on purpose.
 FROM python:3.12-slim@sha256:aa943ce411423c7582288f18707ff66eddcbaeb510502d747a72aeb34f30d159
 
 # The apt versions float inside Debian 13: the repeatable part is the base digest above. A rebuild

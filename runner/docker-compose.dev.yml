@@ -1,8 +1,8 @@
 # Local stack for the sandbox: the socket proxy and the runner. Not the project's compose
 # (that is the dockerizer's job); it exists to run and test the runner as it will run in production.
 #
-#   docker build -f runner/sandbox/python/Dockerfile -t code-battles-sandbox-python:1 runner/sandbox
-#   docker build -f runner/sandbox/cpp/Dockerfile    -t code-battles-sandbox-cpp:1    runner/sandbox
+#   docker build -f runner/sandbox/python/Dockerfile -t code-battles-sandbox-python:dev runner/sandbox
+#   docker build -f runner/sandbox/cpp/Dockerfile    -t code-battles-sandbox-cpp:dev    runner/sandbox
 #   RUNNER_TOKEN=$(openssl rand -hex 32) docker compose -f runner/docker-compose.dev.yml up -d --build
 #   curl http://127.0.0.1:8002/ready
 #
@@ -53,8 +53,8 @@ services:
       ENVIRONMENT: ${ENVIRONMENT:-local}
       RUNNER_TOKEN: ${RUNNER_TOKEN:?set RUNNER_TOKEN (32+ characters, e.g. openssl rand -hex 32)}
       SANDBOX_DOCKER_URL: tcp://docker-proxy:2375
-      SANDBOX_PYTHON_IMAGE: ${SANDBOX_PYTHON_IMAGE:-code-battles-sandbox-python:1}
-      SANDBOX_CPP_IMAGE: ${SANDBOX_CPP_IMAGE:-code-battles-sandbox-cpp:1}
+      SANDBOX_PYTHON_IMAGE: ${SANDBOX_PYTHON_IMAGE:-code-battles-sandbox-python:dev}
+      SANDBOX_CPP_IMAGE: ${SANDBOX_CPP_IMAGE:-code-battles-sandbox-cpp:dev}
       RUNNER_MAX_CONCURRENCY: ${RUNNER_MAX_CONCURRENCY:-4}
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
     ports:

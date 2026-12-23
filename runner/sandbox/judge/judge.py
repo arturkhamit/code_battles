@@ -7,8 +7,10 @@ Nothing here comes from argv: the runner sends everything through stdin (a tar s
 by itself, so the judge never waits for an EOF that Docker may not deliver). The tests live in
 THIS process's memory and never touch the disk, so the user's program, which runs under the same
 uid, cannot read the expected outputs. The judge makes itself non-dumpable (no ptrace, no
-/proc/<pid>/mem for the program) and prints the verdict to its own stdout, which the program
-cannot reach: a program can at worst kill the judge, and no verdict at all is never "OK".
+/proc/<pid>/mem for the program). Its stdout is NOT private: the container's init holds the same
+one and the program can write there (/proc/1/fd/1). So the answer of `run` carries the nonce the
+runner put into job.json, which the program cannot read; the runner ignores every other line.
+A program can at worst kill the judge or spoil its answer, and that is never "OK".
 
 Every test is a separate process in its own session with its own deadline, stdout and stderr in
 separate pipes (both capped), the exit status told apart: signal / non-zero code / clean exit.
@@ -277,7 +279,7 @@ def judge_run(files: dict[str, bytes]) -> dict:
 
     started = time.monotonic()
     result = {"verdict": "OK", "passed": 0, "total": count, "failed_index": None,
-              "time_ms": 0, "memory_kb": 0, "detail": None}
+              "time_ms": 0, "memory_kb": 0, "detail": None, "nonce": job.get("nonce")}
     for index in range(count):
         remaining = total_s - (time.monotonic() - started)
         if remaining <= 0:

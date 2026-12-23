@@ -7,6 +7,7 @@ containers never exceeds RUNNER_MAX_CONCURRENCY.
 
 import json
 import logging
+import secrets
 import time
 import uuid
 from dataclasses import dataclass
@@ -46,6 +47,17 @@ def _first_json_line(data: bytes) -> tuple[dict | None, bytes]:
     except ValueError:
         return None, b""
     return (value if isinstance(value, dict) else None), rest
+
+
+def _signed_answer(data: bytes, nonce: str) -> dict | None:
+    """The judge's line. The program can write to the container's stdout too (through its init),
+    but it does not know this run's nonce."""
+    for line in data.split(b"\n"):
+        if nonce.encode() in line:
+            answer, _ = _first_json_line(line)
+            if answer is not None and answer.get("nonce") == nonce:
+                return answer
+    return None
 
 
 class Sandbox:
@@ -142,8 +154,9 @@ class Sandbox:
                 return {"verdict": "CE", "compile_log": log}
             image, program = self.settings.SANDBOX_CPP_IMAGE, ("main", binary, 0o755)
 
+        nonce = secrets.token_hex(16)
         job = {
-            "language": request.language, "count": len(tests), "time_limit_ms": time_ms,
+            "nonce": nonce, "language": request.language, "count": len(tests), "time_limit_ms": time_ms,
             "total_budget_ms": spec.JUDGE_TOTAL_MS, "memory_limit_bytes": mem_mb * spec.MIB,
         }
         files = [program, ("job.json", json.dumps(job).encode(), 0o644)]
@@ -155,7 +168,7 @@ class Sandbox:
             image=image, command=["run"], files=files, mem_bytes=mem_mb * spec.MIB,
             nofile=64, deadline_s=spec.RUN_TOTAL_SECONDS,
         )
-        answer, _ = _first_json_line(res.stdout)
+        answer = _signed_answer(res.stdout, nonce)
         if answer is None:
             # The judge died or never answered. The user's program can do that to it (kill it,
             # eat all the memory, run out the clock), so these are verdicts, not server errors.
@@ -169,6 +182,12 @@ class Sandbox:
                 # killed by a signal and nothing else is to blame: a program that kills its parent
                 # (the judge) gets a runtime error, not a free "sandbox is down"
                 logger.warning("Judge was killed from inside (exit %s)", res.exit_code)
+                return {"verdict": "RE", "passed": 0, "total": len(tests), "failed_index": None,
+                        "time_ms": 0, "memory_kb": 0, "detail": None}
+            if res.stdout and res.exit_code == 0:
+                # the judge ended well, but its line is missing or spoiled: the program wrote to the
+                # container's stdout. (Also what a sandbox image older than the nonce looks like.)
+                logger.warning("No signed answer from the judge: forged output or an old sandbox image")
                 return {"verdict": "RE", "passed": 0, "total": len(tests), "failed_index": None,
                         "time_ms": 0, "memory_kb": 0, "detail": None}
             raise SandboxError(f"judge gave no answer (exit {res.exit_code}): {res.stderr[:300]!r}")

@@ -130,8 +130,9 @@ services:
     environment:
       ENVIRONMENT: production
       SANDBOX_DOCKER_URL: tcp://docker-proxy:2375
-      SANDBOX_PYTHON_IMAGE: code-battles-sandbox-python:1
-      SANDBOX_CPP_IMAGE: code-battles-sandbox-cpp:1
+      # same tag as the runner: the two share a protocol (the nonce), a rollback takes both back
+      SANDBOX_PYTHON_IMAGE: code-battles-sandbox-python:${TAG:-dev}
+      SANDBOX_CPP_IMAGE: code-battles-sandbox-cpp:${TAG:-dev}
       RUNNER_MAX_CONCURRENCY: ${MAX_CONCURRENT_RUNS:-4}
     depends_on:
       docker-proxy: {condition: service_healthy}
@@ -218,13 +219,13 @@ services:
     build:
       context: ./runner/sandbox
       dockerfile: python/Dockerfile
-    image: code-battles-sandbox-python:1
+    image: code-battles-sandbox-python:${TAG:-dev}
   sandbox-cpp:
     profiles: [build-only]
     build:
       context: ./runner/sandbox
       dockerfile: cpp/Dockerfile
-    image: code-battles-sandbox-cpp:1
+    image: code-battles-sandbox-cpp:${TAG:-dev}
 
 networks:
   public: {}

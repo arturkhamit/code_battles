@@ -174,6 +174,16 @@ def test_run_mode_prints_exactly_one_json_line_even_if_the_program_prints_a_fake
     assert len(lines) == 1 and json.loads(lines[0])["passed"] == 0  # the program's text is only its answer
 
 
+def test_run_mode_signs_the_answer_and_never_shows_the_nonce_to_the_program(judge, tmp_path):
+    peek = "import glob; print([open(p).read() for p in glob.glob('*')], input())"
+    files = job_files([("1\n", "2")], peek)
+    job = json.loads(files[1][1]) | {"nonce": "secret-nonce"}
+    files[1] = ("job.json", json.dumps(job).encode(), 0o644)
+    answer = json.loads(judge_process(judge, tmp_path, "run", files).stdout)
+    assert answer["nonce"] == "secret-nonce"
+    assert answer["verdict"] == "WA" and "secret-nonce" not in answer["detail"]["actual"]
+
+
 def test_run_mode_total_budget_ends_with_tle(judge, tmp_path):
     sleepy = "import time; time.sleep(0.4); print(int(input()) * 2)"
     tests = [(f"{i}\n", str(i * 2)) for i in range(20)]

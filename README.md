@@ -19,7 +19,7 @@ Needs Docker and `uv` (tests only), Node only for `make lint`.
 ```
 cp .env.example .env          # replace every change-me (openssl rand -hex 32); for localhost set
                               # ALLOWED_HOSTS= (empty) and CSRF_TRUSTED_ORIGINS=http://localhost:8010
-make sandbox-images           # once: images the runner starts (it never pulls)
+make sandbox-images           # images the runner starts (it never pulls); again after a change in runner/sandbox
 make up                       # build + start, waits until healthy
 make import-tasks             # needs backend/tests/tests.json (not in git)
 make createsuperuser

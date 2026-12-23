@@ -16,8 +16,8 @@ class Settings(BaseSettings):
     SANDBOX_DOCKER_URL: str = "unix:///var/run/docker.sock"
     # Fixed on purpose: negotiating needs GET /version, which the proxy does not allow.
     SANDBOX_DOCKER_API_VERSION: str = "1.44"
-    SANDBOX_PYTHON_IMAGE: str = "code-battles-sandbox-python:1"
-    SANDBOX_CPP_IMAGE: str = "code-battles-sandbox-cpp:1"
+    SANDBOX_PYTHON_IMAGE: str = "code-battles-sandbox-python:dev"
+    SANDBOX_CPP_IMAGE: str = "code-battles-sandbox-cpp:dev"
     SANDBOX_CPUS: float = Field(1.0, ge=0.5, le=1.0)  # per container
 
     RUNNER_MAX_CONCURRENCY: int = Field(4, ge=1, le=64)  # containers at once on the whole server

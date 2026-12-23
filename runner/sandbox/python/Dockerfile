@@ -1,8 +1,7 @@
 # Sandbox image for Python solutions. Build context: runner/sandbox (see runner/README.md):
-#   docker build -f runner/sandbox/python/Dockerfile -t code-battles-sandbox-python:1 runner/sandbox
+#   docker build -f runner/sandbox/python/Dockerfile -t code-battles-sandbox-python:dev runner/sandbox
 #
-# Base: python:3.12-slim (Debian 13 trixie), pinned by digest. Bump on purpose, then the tag :1 -> :2
-# (the runner takes the tag from SANDBOX_PYTHON_IMAGE):
+# Base: python:3.12-slim (Debian 13 trixie), pinned by digest. Bump on purpose:
 #   docker buildx imagetools inspect python:3.12-slim
 FROM python:3.12-slim@sha256:aa943ce411423c7582288f18707ff66eddcbaeb510502d747a72aeb34f30d159
 
