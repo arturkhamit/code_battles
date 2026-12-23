@@ -14,7 +14,7 @@ DC = docker compose
 MANAGE = $(DC) exec -T django python manage.py
 
 .DEFAULT_GOAL := help
-.PHONY: help up down logs shell test lint migrate migration build deploy rollback backup restore \
+.PHONY: help up down logs shell test lint migrate migration build deploy rollback backup backup-pull restore \
         update-deps createsuperuser manage import-tasks sandbox-images expire-battles flush-tokens rate-pending
 
 help: ## this list
@@ -63,6 +63,10 @@ rollback: ## server back to .last_good_tag (or: make rollback tag=20261029-10150
 
 backup: ## pg_dump into backups/ (7 daily + 4 weekly)
 	bash scripts/backup.sh
+
+backup-pull: ## copy the server's backups to backups/server/ here: a copy off the server
+	mkdir -p backups/server
+	rsync -az $(SERVER):$(DEPLOY_PATH)/backups/daily $(SERVER):$(DEPLOY_PATH)/backups/weekly backups/server/
 
 restore: ## restore a dump: make restore file=backups/daily/code_battles-....dump (replaces the data!)
 	@test -f "$(file)" || { echo "usage: make restore file=<dump>"; exit 1; }

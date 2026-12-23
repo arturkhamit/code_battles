@@ -5,6 +5,8 @@ numbers and a restart of the process does not reset them.
   runs per user        1 at a time
   runs per server      MAX_CONCURRENT_RUNS (sorted set of slots with an expiry: a crashed
                        process frees its slot after RUN_SLOT_TTL instead of holding it forever)
+  training runs        half of MAX_CONCURRENT_RUNS, so training never locks the battles out
+  WS messages          WS_MESSAGES per WS_WINDOW_SECONDS and socket (in this process)
   WS connects          WS_CONNECTS_PER_MINUTE per user (fixed window)
   task statements      TASK_INFO_PER_MINUTE per user (fixed window)
 """
@@ -22,6 +24,9 @@ from infrastructure.redis.client import get_redis
 RUN_SLOT_TTL = 300
 
 TASK_INFO_PER_MINUTE = 60
+WS_WINDOW_SECONDS = 10.0
+WS_MESSAGES = 30  # over it: refused with an error
+WS_MESSAGES_FLOOD = 100  # over it: the socket is closed
 
 _SLOTS_KEY = "limit:runs:slots"
 
@@ -52,6 +57,21 @@ async def _per_minute(scope: str, key: str, limit: int, what: str) -> None:
         raise RateLimited(scope, ttl if ttl > 0 else 60, f"Too many {what}: at most {limit} per minute")
 
 
+class MessageWindow:
+    """Messages of one socket in the current window."""
+
+    def __init__(self) -> None:
+        self._since = time.monotonic()
+        self._count = 0
+
+    def hit(self) -> int:
+        now = time.monotonic()
+        if now - self._since >= WS_WINDOW_SECONDS:
+            self._since, self._count = now, 0
+        self._count += 1
+        return self._count
+
+
 async def check_ws_connect(user_id: int) -> None:
     await _per_minute("ws_connect", f"limit:ws:{user_id}", settings.WS_CONNECTS_PER_MINUTE, "connections")
 
@@ -61,7 +81,7 @@ async def check_task_info(user_id: int) -> None:
 
 
 @asynccontextmanager
-async def run_slot(user_id: int):
+async def run_slot(user_id: int, *, training: bool = False):
     """Hold the cooldown, the per-user and the server-wide slot around one sandbox run."""
     redis = get_redis()
 
@@ -80,8 +100,11 @@ async def run_slot(user_id: int):
 
     try:
         now = time.time()
+        limit = settings.MAX_CONCURRENT_RUNS
+        if training:
+            limit = max(1, limit // 2)
         taken = await redis.eval(
-            _TAKE_SLOT, 1, _SLOTS_KEY, now, settings.MAX_CONCURRENT_RUNS, now + RUN_SLOT_TTL, token
+            _TAKE_SLOT, 1, _SLOTS_KEY, now, limit, now + RUN_SLOT_TTL, token
         )
         if not taken:
             raise RateLimited("server_runs", 2, "The server is busy running other submissions")

@@ -36,7 +36,7 @@ def _publish_on_commit(battle_id: int, event: dict):
     transaction.on_commit(partial(publish_event, battle_id, event))
 
 
-def notify_battle_joined(battle_id: int, task_id: int, players_count: int):
+def notify_battle_joined(battle_id: int, task_id: int | None, players_count: int):
     """Also sent when a known participant reconnects: a new socket learns the task from it."""
     _publish_on_commit(
         battle_id,

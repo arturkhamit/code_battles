@@ -5,6 +5,7 @@
   mm:match:{uid}   str   battle id ("0" while it is being created)   EX MATCH_TTL
   mm:done:{uid}    str   "timeout"                          EX 30
   mm:pair:{a}:{b}  int   matches of the pair in 24 h        EX PAIR_TTL
+  mm:cooldown:{uid} str  missed a found match               EX NO_SHOW_COOLDOWN_S
   mm:tick, mm:hk   locks
 
 Every change that must not interleave (join, cancel, taking players into a match) is one Lua
@@ -171,6 +172,15 @@ def mark_timeout(uid: int) -> None:
 
 def timed_out(uid: int) -> bool:
     return rds.exists(f"mm:done:{uid}") == 1
+
+
+def start_cooldown(uid: int) -> None:
+    rds.set(f"mm:cooldown:{uid}", "1", ex=config.NO_SHOW_COOLDOWN_S)
+
+
+def cooldown_left(uid: int) -> int:
+    """Seconds; 0 = free to search."""
+    return max(0, rds.ttl(f"mm:cooldown:{uid}"))
 
 
 def _pair_key(a, b) -> str:

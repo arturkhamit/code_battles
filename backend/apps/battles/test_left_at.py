@@ -3,6 +3,7 @@
 erased by finish_battle (which overwrites `status`)."""
 
 import pytest
+from django.db.models import ProtectedError
 
 from apps.battles.models import Participant
 
@@ -62,3 +63,9 @@ def test_leaving_a_pending_ranked_battle_keeps_the_seat_so_the_player_can_come_b
     assert leave(internal, battle, b).status_code == 200
     assert Participant.objects.filter(battle=battle, user=b, role="player").exists()
     assert join(internal, battle, b).status_code == 200
+
+
+def test_an_account_with_battles_cannot_be_deleted_with_the_history_of_others(ranked):
+    battle, _, _ = ranked
+    with pytest.raises(ProtectedError):
+        battle.creator.delete()

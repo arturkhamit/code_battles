@@ -113,7 +113,7 @@ async def submit_code(
     submission: CodeSubmission,
     user: dict = Depends(get_current_user),
 ):
-    async with limits.run_slot(user["user_id"]):
+    async with limits.run_slot(user["user_id"], training=True):
         task_data = await django.fetch_task(task_id)
         return await execute_and_test_code(
             task_data=task_data, language=submission.language, user_code=submission.code

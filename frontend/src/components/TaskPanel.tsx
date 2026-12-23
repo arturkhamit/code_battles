@@ -17,6 +17,8 @@ type TaskPanelProps = {
   item?: TaskListItem | null
   phase: BattlePhase
   error?: string | null
+  /** a ranked battle that waits for its players: the server names no task yet */
+  secret?: boolean
   actions?: ReactNode
 }
 
@@ -38,7 +40,7 @@ const showScrollbar = ({ currentTarget: el }: UIEvent<HTMLElement>) => {
   scrollTimers.set(el, window.setTimeout(() => delete el.dataset.scrolling, 700))
 }
 
-export const TaskPanel = ({ task, item, phase, error, actions }: TaskPanelProps) => {
+export const TaskPanel = ({ task, item, phase, error, secret, actions }: TaskPanelProps) => {
   if (!task) {
     return (
       <div className="flex min-h-0 flex-1 flex-col" aria-label="Task panel">
@@ -48,6 +50,8 @@ export const TaskPanel = ({ task, item, phase, error, actions }: TaskPanelProps)
           <p className="text-sm text-sub">Not connected to the battle.</p>
         ) : phase === "connecting" ? (
           <p className="text-sm text-sub">Connecting to the battle…</p>
+        ) : secret ? (
+          <p className="text-sm text-sub">The problem opens for everyone at once, when the battle starts.</p>
         ) : (
           <TaskSkeleton />
         )}

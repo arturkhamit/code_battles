@@ -30,7 +30,7 @@ export type ExecutionResult = {
 export type WsRoleAssigned = {
   role: WsRole
   battle_id: number
-  task_id: number | null
+  task_id: number | null // null in a ranked battle until it starts
   type: BattleType
   battle_status: "pending" | "active" | "finished"
   players_count: number
@@ -49,7 +49,7 @@ export type WsServerEvent =
   | { event: "user_joined"; data: { user_id: number; username: string; role: WsRole } }
   | { event: "user_left"; data: { user_id: number; username: string } }
   | { event: "lobby_update"; data: { participants_count: number; task_id?: number } }
-  | { event: "battle_started"; data: { deadline: number; remaining_seconds: number } }
+  | { event: "battle_started"; data: { deadline: number; remaining_seconds: number; task_id?: number | null } }
   | { event: "opponent_running_code"; data: { user_id: number; username: string } }
   | { event: "execution_result"; data: ExecutionResult }
   // to everyone in the battle, the author too: a rejected submission and how far it got

@@ -23,6 +23,14 @@ class AlreadyInBattle(Exception):
         self.battle_id = battle_id
 
 
+class Cooldown(Exception):
+    """The player missed a found match and has to wait (409 cooldown)."""
+
+    def __init__(self, seconds):
+        super().__init__(f"cooldown {seconds} s")
+        self.seconds = seconds
+
+
 def find_blocking_battle(user_id: int) -> int | None:
     """The battle that keeps a player out of the queue: one that is running (and not stuck past
     its time plus a grace period), or a ranked lobby younger than PENDING_RANKED_MAX_AGE_S.
@@ -160,6 +168,9 @@ def join(user_id: int, mode: str) -> dict:
         battle_id = find_blocking_battle(user_id)
         if battle_id is not None:
             raise AlreadyInBattle(battle_id)
+        seconds = queue.cooldown_left(user_id)
+        if seconds:
+            raise Cooldown(seconds)
         rating, games = _profile_numbers(user_id)
         queue.join(user_id, mode, rating, games)
     return status(user_id, tick=False)

@@ -59,10 +59,11 @@ def remaining_seconds(deadline: float) -> float:
     return max(0.0, round(deadline - time.time(), 1))
 
 
-def started_event(deadline: float) -> dict:
+def started_event(deadline: float, task_id: int | None = None) -> dict:
+    """task_id: a ranked battle names its task only now."""
     return {
         "event": "battle_started",
-        "data": {"deadline": deadline, "remaining_seconds": remaining_seconds(deadline)},
+        "data": {"deadline": deadline, "remaining_seconds": remaining_seconds(deadline), "task_id": task_id},
     }
 
 
@@ -86,11 +87,12 @@ async def get_task_id(battle_id: int) -> int | None:
 # --- start / finish -------------------------------------------------------------------------
 
 
-async def begin(battle_id: int, deadline: float) -> None:
+async def begin(battle_id: int, deadline: float, task_id: int | None) -> None:
+    await save_meta(battle_id, task_id)
     await get_redis().set(f"battle:{battle_id}:deadline", deadline, ex=DEADLINE_TTL)
     arm_timer(battle_id, deadline)
     _cancel(_no_show.pop(battle_id, None))
-    await manager.publish(battle_id, started_event(deadline))
+    await manager.publish(battle_id, started_event(deadline, task_id))
 
 
 async def finish_battle(
@@ -188,7 +190,7 @@ async def recover_started() -> None:
             continue
         if not await redis.exists(f"battle:{battle_id}:deadline", f"battle:{battle_id}:finished"):
             logger.warning("Recovered a running battle", extra={"battle_id": battle_id})
-            await begin(battle_id, float(battle["deadline"]))
+            await begin(battle_id, float(battle["deadline"]), battle.get("task_id"))
 
 
 async def reconcile() -> None:
@@ -243,7 +245,7 @@ async def _autostart(battle_id: int, creator_id: int) -> None:
     if not isinstance(deadline, (int, float)):
         logger.error("Auto-start: Django returned no deadline", extra={"battle_id": battle_id})
         return
-    await begin(battle_id, float(deadline))
+    await begin(battle_id, float(deadline), data.get("task_id"))
 
 
 async def _no_show_timer(battle_id: int) -> None:
@@ -253,7 +255,9 @@ async def _no_show_timer(battle_id: int) -> None:
         if await redis.exists(f"battle:{battle_id}:autostart", f"battle:{battle_id}:deadline"):
             return
         try:
-            await django.delete_battle(battle_id)  # Django deletes pending battles only
+            players = (await django.battle_state(battle_id))["players"]
+            absent = [p["user_id"] for p in players if not manager.user_present(battle_id, p["user_id"])]
+            await django.delete_battle(battle_id, absent)  # Django deletes pending battles only
         except django.DjangoError as exc:
             if exc.status != 404:
                 logger.warning("No-show battle not deleted: %s", exc, extra={"battle_id": battle_id})

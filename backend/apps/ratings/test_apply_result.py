@@ -4,6 +4,7 @@ concurrency. Needs Postgres and Redis (see pytest.ini)."""
 
 import threading
 from concurrent.futures import ThreadPoolExecutor
+from datetime import timedelta
 
 import pytest
 from django.db import connections
@@ -31,9 +32,9 @@ def profile(user):
     return Profile.objects.get(user=user)
 
 
-def leave_now(battle, user):
+def leave_now(battle, user, seconds_ago=120):
     Participant.objects.filter(battle=battle, user=user).update(
-        status="disconnected", left_at=timezone.now()
+        status="disconnected", left_at=timezone.now() - timedelta(seconds=seconds_ago)
     )
 
 
@@ -130,6 +131,15 @@ def test_a_player_who_left_loses_even_when_the_battle_ends_in_a_draw(internal, r
     assert (rows[a.id].outcome, rows[a.id].place, rows[a.id].delta) == ("win", 1, 20)
     assert (rows[b.id].outcome, rows[b.id].place, rows[b.id].delta) == ("left", 2, -20)
     assert profile(b).ranked_losses == 1
+
+
+def test_a_connection_that_drops_just_before_the_end_is_not_a_leaver(internal, running):
+    battle, (a, b) = running()
+    leave_now(battle, b, seconds_ago=5)
+
+    finish(internal, battle, None)
+
+    assert {r.outcome for r in changes(battle).values()} == {"draw"}
 
 
 def test_the_winner_whose_socket_closed_before_the_finish_is_still_first(internal, running):

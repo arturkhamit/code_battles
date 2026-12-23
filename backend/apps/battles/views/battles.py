@@ -6,7 +6,7 @@ from apps.battles.permissions import IsInternalService
 
 
 class ActiveBattlesView(APIView):
-    """GET /internal/battles/active/ -> [{id, deadline: epoch seconds}], every running battle.
+    """GET /internal/battles/active/ -> [{id, deadline: epoch seconds, task_id}], every running battle.
 
     FastAPI compares it with its timers, so a battle whose start it missed still ends in time.
     """
@@ -15,5 +15,5 @@ class ActiveBattlesView(APIView):
     permission_classes = [IsInternalService]
 
     def get(self, request):
-        battles = Battle.objects.filter(status=Battle.Status.ACTIVE).only("start_time", "duration")
-        return Response([{"id": b.pk, "deadline": b.deadline} for b in battles if b.deadline])
+        battles = Battle.objects.filter(status=Battle.Status.ACTIVE).only("start_time", "duration", "task")
+        return Response([{"id": b.pk, "deadline": b.deadline, "task_id": b.task} for b in battles if b.deadline])

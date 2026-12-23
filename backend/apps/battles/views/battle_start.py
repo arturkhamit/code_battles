@@ -10,7 +10,7 @@ from apps.battles.services.start_battle import start_battle
 class BattleStartView(APIView):
     """PATCH /internal/battles/start/<id>/  {"user_id"}
 
-    200 {status: "success", deadline: epoch seconds}. 403 not the creator; 404 unknown battle;
+    200 {status: "success", deadline: epoch seconds, task_id}. 403 not the creator; 404 unknown battle;
     409 finished or fewer than 2 players. A repeat on a running battle returns the same deadline.
     """
 
@@ -23,5 +23,5 @@ class BattleStartView(APIView):
         battle = start_battle(battle_id=battle_id, **serializer.validated_data)
 
         return Response(
-            {"status": "success", "deadline": battle.deadline}, status=status.HTTP_200_OK
+            {"status": "success", "deadline": battle.deadline, "task_id": battle.task}, status=status.HTTP_200_OK
         )

@@ -378,7 +378,7 @@ const BattleView = ({ battleId, role, invite, userId, username }: BattleViewProp
       {!shut && (
       <Panes id="battle" initial={[32, 46, 22]} min={[18, 30, 14]} labels={["the task", "your solution", "the battle log"]} className="grid flex-1 grid-cols-1 gap-4 lg:grid-cols-[1fr_1.3fr] xl:min-h-[30rem]">
         <FloatingCard order={1} aria-label="Task" className={`xl:min-h-0 ${tab === "task" ? "" : "max-lg:hidden"}`}>
-          <TaskPanel task={taskInfo} phase={state.phase} />
+          <TaskPanel task={taskInfo} phase={state.phase} secret={state.ranked && state.phase === "lobby"} />
         </FloatingCard>
 
         <FloatingCard order={2} aria-label="Your solution" className={`gap-4 xl:min-h-0 ${tab === "code" ? "" : "max-lg:hidden"}`}>

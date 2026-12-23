@@ -333,7 +333,7 @@ def test_start_activates_the_battle_and_the_deadline_is_start_plus_minutes(
 
     battle.refresh_from_db()
     assert response.status_code == 200
-    assert set(response.json()) == {"status", "deadline"}
+    assert set(response.json()) == {"status", "deadline", "task_id"}
     assert response.json()["status"] == "success"
     assert battle.status == "active"
     # epoch seconds, `minutes` after the start: not seconds, not milliseconds
@@ -525,7 +525,9 @@ def test_active_list_has_only_running_battles_with_their_deadlines(internal, run
     make_battle(), make_battle(status="finished"), make_battle(status="active")  # the last: no start_time
 
     battle.refresh_from_db()
-    assert internal("get", "/internal/battles/active/").json() == [{"id": battle.id, "deadline": battle.deadline}]
+    assert internal("get", "/internal/battles/active/").json() == [
+        {"id": battle.id, "deadline": battle.deadline, "task_id": battle.task}
+    ]
 
 
 # --- events -----------------------------------------------------------------

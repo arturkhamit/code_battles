@@ -40,14 +40,16 @@ class Battle(models.Model):
     max_participants = models.IntegerField()
     creator = models.ForeignKey(
         settings.AUTH_USER_MODEL,
-        on_delete=models.CASCADE,
+        # a battle is the history and the rating of everyone in it: an account that created or won
+        # one is switched off (is_active), not deleted
+        on_delete=models.PROTECT,
         related_name="creator",
         blank=True,
         default=None,
     )
     winner = models.ForeignKey(
         settings.AUTH_USER_MODEL,
-        on_delete=models.CASCADE,
+        on_delete=models.PROTECT,
         related_name="winner",
         blank=True,
         null=True,
@@ -74,6 +76,11 @@ class Battle(models.Model):
         if not (self.start_time and self.duration):
             return None
         return (self.start_time + timedelta(minutes=self.duration)).timestamp()
+
+    @property
+    def visible_task(self) -> int | None:
+        """A ranked battle names its task only once it runs: the first to arrive gets no head start."""
+        return None if self.ranked and self.status == self.Status.PENDING else self.task
 
     def __str__(self):
         return f"id -- {self.pk}\nstart -- {self.start_time}\nproblem -- {self.task}"

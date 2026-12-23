@@ -6,6 +6,8 @@ import time
 import pytest
 from websockets.exceptions import InvalidStatus
 
+from services import limits
+
 from .conftest import CORRECT, FAIL_HIDDEN, WRONG, next_id
 
 pytestmark = pytest.mark.usefixtures("server")
@@ -304,3 +306,17 @@ async def _eventually(check, timeout=5.0):
             return
         await asyncio.sleep(0.05)
     raise AssertionError("condition not reached in time")
+
+
+async def test_a_flood_of_messages_is_refused_then_the_socket_is_closed(server):
+    battle, a, b, ws_a, ws_b = await two_players(server)
+    for i in range(limits.WS_MESSAGES + 1):
+        await ws_a.send(action="send_chat", message=f"m{i}")
+    error = await ws_a.wait_for("error")
+    assert error["data"]["code"] == "rate_limited" and error["data"]["retry_after"] == 10
+    assert f"m{limits.WS_MESSAGES}" not in [
+        m["data"]["message"] for m in ws_b.seen if m["event"] == "chat_message"
+    ]
+    for _ in range(limits.WS_MESSAGES_FLOOD - limits.WS_MESSAGES):
+        await ws_a.send(action="send_chat", message="x")
+    assert (await ws_a.closed())[0] == 4429

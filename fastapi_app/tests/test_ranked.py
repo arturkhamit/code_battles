@@ -37,12 +37,12 @@ async def arrive(server, battle, user):
 async def test_everybody_arrives_and_the_battle_starts_without_the_start_button(server):
     battle, (a, b) = ranked_battle(server)
     ws_a, assigned = await arrive(server, battle, a)
-    assert assigned["data"]["ranked"] is True
+    assert assigned["data"]["ranked"] is True and assigned["data"]["task_id"] is None  # no head start
     ws_b, _ = await arrive(server, battle, b)
 
     started = await ws_a.wait_for("battle_started")
     await ws_b.wait_for("battle_started")
-    assert 0 < started["data"]["remaining_seconds"] <= 60
+    assert 0 < started["data"]["remaining_seconds"] <= 60 and started["data"]["task_id"] == 1
     assert server.fake.battles[battle]["status"] == "active"
     await asyncio.sleep(1.5)  # the no-show timer is off once the battle runs
     assert battle not in server.fake.deleted
@@ -66,6 +66,7 @@ async def test_nobody_else_comes_and_the_match_is_cancelled(server):
     cancelled = await ws_a.wait_for("match_cancelled", timeout=5)
     assert cancelled["data"] == {"reason": "opponent_no_show"}
     await _eventually(lambda: battle in server.fake.deleted)
+    assert server.fake.absent[battle] == [str(b)]  # the one who came does not wait
     assert "battle_started" not in ws_a.events()
 
 

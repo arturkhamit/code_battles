@@ -62,6 +62,9 @@ characters and all different, 5+ GB free) -> `TAG` = date-time -> build -> `pg_d
 (`scripts/backup.sh`) -> `migrate` -> `up -d --wait` -> smoke `/health`, `/ready`, runner `/ready` ->
 write `.last_good_tag`. A failure after the build rolls back to the previous tag by itself.
 
+The dumps in `backups/` are on the server's own disk. `make backup-pull` on the laptop copies them to
+`backups/server/`; run it after a deploy and once a week.
+
 ## Rollback
 
 ```

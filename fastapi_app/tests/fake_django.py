@@ -31,6 +31,7 @@ class FakeDjango:
         self.battles: dict[int, dict] = {}
         self.left: list[tuple[int, int]] = []
         self.deleted: list[int] = []
+        self.absent: dict[int, list[str]] = {}
         self.finishes: list[tuple[int, int | None]] = []
         self.task_requests: list[int] = []
         self.catalog_queries: list[dict] = []
@@ -76,7 +77,7 @@ class FakeDjango:
                 "id", "name", "description", "time_limit", "memory_limit_bytes", "public_tests")})
         if path == "/internal/battles/active/":
             return httpx.Response(200, json=[
-                {"id": i, "deadline": b["deadline"]} for i, b in self.battles.items()
+                {"id": i, "deadline": b["deadline"], "task_id": b["task"]} for i, b in self.battles.items()
                 if b["status"] == "active" and b.get("deadline")])
         if path == "/internal/tasks/facets/":
             return httpx.Response(200, json=FACETS)
@@ -121,14 +122,14 @@ class FakeDjango:
             if user_id != battle["creator"]:
                 return httpx.Response(403, json={"detail": "Only the creator can start the battle."})
             if battle["status"] == "active":  # a repeat: the same deadline
-                return httpx.Response(200, json={"status": "success", "deadline": battle["deadline"]})
+                return httpx.Response(200, json={"status": "success", "deadline": battle["deadline"], "task_id": battle["task"]})
             if battle["status"] != "pending" or self.players(battle) < 2:
                 return httpx.Response(409, json={"detail": "Cannot start: not pending or too few players."})
             battle["status"] = "active"
             battle["deadline"] = time.time() + battle["duration"]
             if self.lose_start_answer:
                 raise httpx.ReadTimeout("no answer", request=request)
-            return httpx.Response(200, json={"status": "success", "deadline": battle["deadline"]})
+            return httpx.Response(200, json={"status": "success", "deadline": battle["deadline"], "task_id": battle["task"]})
         if action == "finish":
             battle["status"] = "finished"
             self.finishes.append((battle_id, body["winner_id"]))
@@ -136,6 +137,7 @@ class FakeDjango:
         if battle["status"] != "pending":
             return httpx.Response(409, json={"detail": "Only pending battles can be deleted."})
         self.deleted.append(battle_id)
+        self.absent[battle_id] = request.url.params.get_list("absent")
         del self.battles[battle_id]
         return httpx.Response(204)
 
@@ -173,7 +175,8 @@ class FakeDjango:
             "id": 1, "role": battle["parts"][user_id], "status": "waiting",
             "battle_status": battle["status"], "type": battle["type"], "ranked": battle["ranked"],
             "max_participants": battle["max"], "players_count": self.players(battle),
-            "task_id": battle["task"], "creator_id": battle["creator"],
+            "task_id": None if battle["ranked"] and battle["status"] == "pending" else battle["task"],
+            "creator_id": battle["creator"],
             "creator_username": f"user{battle['creator']}", "duration": battle["duration"] / 60,
             "invite_code": battle["invite"] if user_id == battle["creator"] else None,
         })

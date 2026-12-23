@@ -35,6 +35,8 @@ WINDOW_STEP_EVERY_S = _get("WINDOW_STEP_EVERY_S", 5)
 WINDOW_MAX = _get("WINDOW_MAX", 600)
 WINDOW_OPEN_AFTER = _get("WINDOW_OPEN_AFTER", 45)
 
+NO_SHOW_COOLDOWN_S = _get("NO_SHOW_COOLDOWN_S", 120)  # who missed a found match waits before the next search
+
 # --- forming matches
 FFA_MIN = 3
 FFA_MAX = 4

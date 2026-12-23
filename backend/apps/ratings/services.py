@@ -57,6 +57,14 @@ def compute_places(winner_id, players) -> dict[int, tuple[int, str]]:
     return out
 
 
+def _left(battle: Battle, left_at) -> bool:
+    """Gone for good, not a connection that dropped just before the end."""
+    if left_at is None:
+        return False
+    ends = [t for t in (battle.end_time and battle.end_time.timestamp(), battle.deadline) if t]
+    return not ends or min(ends) - left_at.timestamp() >= config.LEAVE_GRACE_S
+
+
 def _pair_scale(battle, ids) -> float:
     """Anti-farm for duels: the n-th rated duel of the same two players within ANTI_FARM_HOURS."""
     a, b = ids
@@ -102,7 +110,7 @@ def apply_battle_result(battle: Battle) -> list[RatingChange]:
         return []
 
     ids = [uid for uid, _ in players]
-    places = compute_places(battle.winner_id, [(uid, left is not None) for uid, left in players])
+    places = compute_places(battle.winner_id, [(uid, _left(battle, left)) for uid, left in players])
     profiles = _lock_profiles(ids)
     duel_scale = _pair_scale(battle, ids) if battle.type == Battle.Type.DUEL and len(ids) == 2 else 1.0
 

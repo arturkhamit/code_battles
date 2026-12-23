@@ -46,7 +46,7 @@ def join_battle(*, battle_id, user_id, role=None, invite_code=None) -> JoinResul
             participant.save(update_fields=["status", "left_at"])
 
         count = players_count(battle)
-        notify_battle_joined(battle_id=battle.pk, task_id=battle.task, players_count=count)
+        notify_battle_joined(battle_id=battle.pk, task_id=battle.visible_task, players_count=count)
 
     logger.info(
         "User %d joined battle %d as %s", user.pk, battle.pk, participant.role

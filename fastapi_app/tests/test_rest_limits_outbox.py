@@ -223,7 +223,7 @@ async def test_one_run_per_user_across_rest_and_ws(server, monkeypatch):
 
 
 async def test_server_wide_run_semaphore(server):
-    # MAX_CONCURRENT_RUNS is 2 in the tests: of three users running at once one is refused
+    # MAX_CONCURRENT_RUNS is 2 in the tests and training gets half: one of three runs
     users = [next_id() for _ in range(3)]
 
     async def submit(user):
@@ -232,7 +232,16 @@ async def test_server_wide_run_semaphore(server):
         )).status_code
 
     codes = sorted(await asyncio.gather(*(submit(u) for u in users)))
-    assert codes == [200, 200, 429]
+    assert codes == [200, 429, 429]
+    # a battle still finds a free slot while training holds its half
+    battle, a, b, ws_a, _ = await two_players(server)
+    await ws_a.send(action="start_battle_request")
+    await ws_a.wait_for("battle_started")
+    training = asyncio.create_task(submit(next_id()))
+    await asyncio.sleep(0.3)
+    await ws_a.send(action="submit_code", language="python", code=CORRECT)
+    await ws_a.wait_for("battle_finished", timeout=5)
+    assert await training == 200
     # and the slots are given back
     assert (await submit(next_id())) == 200
 

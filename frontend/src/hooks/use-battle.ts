@@ -190,6 +190,10 @@ export const useBattle = (target: WsTarget, userId: number, username: string) =>
         }
         case "battle_started": {
           dispatch({ type: "PHASE", phase: "active" })
+          if (typeof event.data.task_id === "number") {
+            dispatch({ type: "TASK", taskId: event.data.task_id })
+            rememberBattle(battleId, { task: event.data.task_id })
+          }
           startTimer(event.data.remaining_seconds)
           addLog("Battle is running. Good luck!", "success")
           break

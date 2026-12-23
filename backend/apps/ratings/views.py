@@ -305,7 +305,7 @@ class BattleResultView(APIView):
         return Response(
             {
                 "battle_id": battle.pk,
-                "task_id": battle.task,
+                "task_id": battle.visible_task,
                 "ranked": battle.ranked,
                 "type": battle.type,
                 "status": battle.status,

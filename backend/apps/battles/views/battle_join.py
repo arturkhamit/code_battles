@@ -12,6 +12,7 @@ class BattleJoinView(APIView):
 
     200 {id, role, status, battle_status, type, ranked, max_participants, players_count, task_id,
          creator_id, creator_username, duration (minutes), invite_code (the creator only, else null)};
+    task_id is null in a ranked battle that has not started;
     a user who is already in the battle gets 200 with the role he has.
     403 private battle without the right invite_code, or a ranked battle for a non-participant; 404 unknown battle or user;
     409 battle finished, or role=player on a full / started battle; 400 bad body.
@@ -37,7 +38,7 @@ class BattleJoinView(APIView):
                 "ranked": battle.ranked,
                 "max_participants": battle.max_participants,
                 "players_count": players,
-                "task_id": battle.task,
+                "task_id": battle.visible_task,
                 "creator_id": battle.creator_id,
                 "creator_username": battle.creator.username,
                 "duration": battle.duration,

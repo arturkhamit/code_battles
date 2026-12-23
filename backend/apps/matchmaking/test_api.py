@@ -200,3 +200,25 @@ def test_the_queue_endpoints_are_throttled(as_user, player):
     for _ in range(90):
         assert api.get(URL).status_code == 200
     assert api.get(URL).status_code == 429
+
+
+def test_who_missed_a_ranked_match_waits_before_the_next_search(as_user, player, internal):
+    a, b = player(), player()
+    for u in (a, b):
+        as_user(u).post(URL, {"mode": "duel"}, format="json")
+    battle_id = as_user(a).get(URL).json()["battle_id"]
+
+    assert internal("delete", f"/internal/battles/delete/{battle_id}/?absent={b.pk}").status_code == 204
+
+    refused = as_user(b).post(URL, {"mode": "duel"}, format="json")
+    assert refused.status_code == 409 and refused.json()["code"] == "cooldown"
+    assert 0 < refused.json()["retry_after"] <= 120
+    assert as_user(a).post(URL, {"mode": "duel"}, format="json").json()["status"] == "searching"
+
+
+def test_a_ranked_battle_names_its_task_only_when_it_runs(player, running_battle):
+    battle = running_battle(player(), minutes_ago=1, duration=30)
+    battle.ranked = True
+    assert battle.visible_task == battle.task
+    battle.status = Battle.Status.PENDING
+    assert battle.visible_task is None

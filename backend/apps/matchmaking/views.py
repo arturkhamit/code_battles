@@ -22,7 +22,7 @@ class QueueView(APIView):
     """/api/matchmaking/queue/
 
     POST {"mode": "duel"|"ffa"}: join; 200 with the status (also when already searching),
-        409 {code: "already_in_battle", battle_id}, 400 bad mode.
+        409 {code: "already_in_battle", battle_id} or {code: "cooldown", retry_after}, 400 bad mode.
     GET: status {status: idle|searching|matched|timeout, mode, waited_seconds, window, rating,
         queue_size, expires_in, battle_id, opponents}. Poll every ~2 s: each call keeps the
         ticket alive and lets the matchmaker run.
@@ -52,6 +52,10 @@ class QueueView(APIView):
             return Response(
                 {"code": "already_in_battle", "battle_id": busy.battle_id},
                 status=status.HTTP_409_CONFLICT,
+            )
+        except services.Cooldown as wait:
+            return Response(
+                {"code": "cooldown", "retry_after": wait.seconds}, status=status.HTTP_409_CONFLICT
             )
         return Response(body)
 

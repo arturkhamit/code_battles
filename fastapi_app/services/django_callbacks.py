@@ -138,7 +138,7 @@ async def start_battle(battle_id: int, user_id: int) -> dict:
 
 
 async def active_battles() -> list[dict]:
-    """[{id, deadline}] of every battle that is running for Django."""
+    """[{id, deadline, task_id}] of every battle that is running for Django."""
     return await _request("GET", "/battles/active/")
 
 
@@ -153,8 +153,9 @@ async def battle_state(battle_id: int) -> dict:
     return await _request("GET", f"/battles/{battle_id}/state/", retries=2)
 
 
-async def delete_battle(battle_id: int) -> dict:
-    return await _request("DELETE", f"/battles/delete/{battle_id}/")
+async def delete_battle(battle_id: int, absent: list[int] | None = None) -> dict:
+    """absent: the players who missed their ranked match."""
+    return await _request("DELETE", f"/battles/delete/{battle_id}/", params={"absent": absent or []})
 
 
 async def fetch_task(task_id: int) -> dict:

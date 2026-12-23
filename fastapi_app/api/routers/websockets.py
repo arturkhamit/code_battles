@@ -4,7 +4,7 @@ Close codes (the socket is accepted first so the client can read them):
   1008 bad token (handshake rejected) | 4001 replaced by a newer socket of the same user
   4400 bad role/invite or Django 400  | 4403 private battle without a valid invite
   4404 no such battle or user         | 4409 battle finished, full or already started (role=player)
-  4429 too many connections           | 1011 Django unreachable / 5xx / server error
+  4429 too many connections / messages | 1011 Django unreachable / 5xx / server error
 Client messages are validated by schemas/ws.py; server events are listed in the report to the
 frontend (see also frontend/src/types/ws.ts).
 """
@@ -164,10 +164,21 @@ async def _announce(conn: Conn, assigned: RoleAssigned) -> None:
 
 async def _serve(conn: Conn) -> None:
     ws = conn.ws
+    window = limits.MessageWindow()
     while True:
         message = await ws.receive()
         if message["type"] == "websocket.disconnect":
             return
+        count = window.hit()
+        if count > limits.WS_MESSAGES_FLOOD:
+            logger.warning("Socket closed: flood", extra={"battle_id": conn.battle_id, "user_id": conn.user_id})
+            await ws.close(code=WS_RATE_LIMITED, reason="too many messages")
+            return
+        if count > limits.WS_MESSAGES:
+            await ws.send_json(error_event(
+                "rate_limited", "Too many messages, slow down", retry_after=int(limits.WS_WINDOW_SECONDS)
+            ))
+            continue
         raw = message.get("text")
         if raw is None:
             await ws.send_json(error_event("invalid_message", "Binary frames are not supported"))
@@ -217,7 +228,7 @@ async def _on_start(conn: Conn) -> None:
     if not isinstance(deadline, (int, float)):
         await conn.ws.send_json(error_event("service_error", "Server returned no deadline"))
         return
-    await battle_flow.begin(conn.battle_id, float(deadline))
+    await battle_flow.begin(conn.battle_id, float(deadline), data.get("task_id"))
 
 
 async def _on_chat(conn: Conn, msg: SendChat) -> None:
