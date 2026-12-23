@@ -91,9 +91,9 @@ export const AppLayout = () => {
                     <span className="truncate">{username}</span>
                     {me && <Rating value={me.rating} provisional={me.provisional} className="font-semibold text-text" />}
                   </Link>
-                  <button type="button" onClick={() => logout()} className={`${btn.ghost} px-2 sm:px-3`} aria-label={`Log out ${username}`}>
+                  <button type="button" onClick={() => logout()} className={`${btn.ghost} px-3 max-sm:hidden`} aria-label={`Log out ${username}`}>
                     <Icon name="logout" />
-                    <span className="hidden sm:inline">Log out</span>
+                    Log out
                   </button>
                 </>
               )
@@ -107,6 +107,12 @@ export const AppLayout = () => {
               {signedOut ? "Not signed in" : <>Signed in as {username}{me && <> · rating <Rating value={me.rating} provisional={me.provisional} /></>}</>}
             </p>
             <Navbar vertical onNavigate={() => setMenuOpen(false)} username={username} />
+            {username && (
+              <button type="button" onClick={() => logout()} className="mt-1 flex min-h-11 w-full items-center gap-2 rounded-lg border-t border-card-border/60 px-3 text-sm font-medium text-sub hover:text-text sm:hidden">
+                <Icon name="logout" />
+                Log out
+              </button>
+            )}
             {signedOut && (
               <Link to="/register" className={`${buttonClass("secondary")} mt-2 w-full`}>Create account</Link>
             )}

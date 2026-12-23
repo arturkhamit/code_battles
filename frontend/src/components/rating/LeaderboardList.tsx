@@ -63,7 +63,7 @@ const Table = ({ rows, me }: { rows: LeaderboardRow[]; me: string }) => (
 const Cards = ({ rows, me }: { rows: LeaderboardRow[]; me: string }) => (
   <ol data-tour="leaderboard-list" className="flex flex-col gap-2 md:hidden" aria-label="Players ranked by rating">
     {rows.map((r, i) => (
-      <li key={r.username} data-tour={r.username === me ? "leaderboard-me" : undefined} style={turn(i)} className={`block-in flex items-center gap-3 rounded-lg px-3 py-2.5 ${r.username === me ? "bg-accent/10 ring-1 ring-accent/40" : "bg-surface-2"}`}>
+      <li key={r.username} data-tour={r.username === me ? "leaderboard-me" : undefined} style={turn(i)} className={`block-in flex items-center gap-3 rounded-lg px-3 py-2 ${r.username === me ? "bg-accent/10 ring-1 ring-accent/40" : "bg-surface-2"}`}>
         <span className="shrink-0 text-sm"><RankChip rank={r.rank} /></span>
         <div className="min-w-0 flex-1">
           {/* a name identifies the player: it wraps, never truncates; the highlighted card already says "you" */}
@@ -71,9 +71,9 @@ const Cards = ({ rows, me }: { rows: LeaderboardRow[]; me: string }) => (
             <PlayerLink username={r.username} />
             {r.username === me && <span className="sr-only"> (you)</span>}
           </div>
-          <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
-            <LeagueBadge league={r.league} />
-            <span className="num text-xs text-sub">{r.games} games · {winRate(r.wins, r.games)} wins</span>
+          <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1">
+            <LeagueBadge league={r.league} size="md" />
+            <span className="num text-xs text-sub">{r.games} games · {winRate(r.wins, r.games)}<span className="sr-only"> wins</span></span>
           </div>
         </div>
         <span className="shrink-0 text-lg font-semibold text-text"><Rating value={r.rating} provisional={r.provisional} /></span>

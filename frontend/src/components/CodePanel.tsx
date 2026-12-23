@@ -105,13 +105,34 @@ export const CodePanel = ({
   /** the editor keeps at least ~8 rows: the output takes at most 60% of the panel */
   const resize = (h: number) => setOut({ open: true, height: Math.round(Math.min((formRef.current?.clientHeight ?? 600) * 0.6, Math.max(MIN_OUT, h))) })
 
+  // typed but not in localStorage yet: written after a pause, or at once when the page or the panel goes away
+  const unsaved = useRef<string | null>(null)
+  const edit = (next: string) => {
+    unsaved.current = next
+    setCode(next)
+  }
   useEffect(() => {
     if (!draftKey) return
-    const t = setTimeout(() => write(draftKey, code), 400)
-    return () => clearTimeout(t)
+    const save = () => {
+      if (unsaved.current !== null) write(draftKey, unsaved.current)
+      unsaved.current = null
+    }
+    const t = setTimeout(save, 400)
+    window.addEventListener("pagehide", save)
+    return () => {
+      clearTimeout(t)
+      window.removeEventListener("pagehide", save)
+    }
   }, [code, draftKey])
+  useEffect(
+    () => () => {
+      if (draftKey && unsaved.current !== null) write(draftKey, unsaved.current)
+    },
+    [draftKey],
+  )
 
   const canEdit = phase === "active" && !isSpectator
+  const over = phase === "finished" || phase === "closed"
   const idleText = canEdit ? "No submission yet." : phase === "lobby" ? "The editor opens when the battle starts." : "Editing is closed."
   const running = submitStatus.kind === "running"
   const canSubmit = canEdit && !disabled && !running && code.trim() !== ""
@@ -126,6 +147,8 @@ export const CodePanel = ({
     e.preventDefault()
     submit()
   }
+
+  if (over && code.trim() === "") return <p className="text-sm text-sub">{isSpectator ? "Editing is closed." : "No code of yours is saved in this browser."}</p>
 
   return (
     <form ref={formRef} onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col gap-3" aria-label="Code editor panel">
@@ -159,8 +182,8 @@ export const CodePanel = ({
         ref={editorRef}
         className={`relative min-h-72 flex-1 overflow-hidden rounded-lg border border-input-border bg-bg font-mono text-sm leading-6 focus-within:border-accent max-xl:resize-y xl:min-h-32 pointer-coarse:text-base ${canEdit ? "" : "opacity-60"}`}
       >
-        <Suspense fallback={<PlainEditor initialCode={code} language={language} canEdit={false} onChange={setCode} onSubmit={submit} />}>
-          <CodeEditor initialCode={code} language={language} canEdit={canEdit} onChange={setCode} onSubmit={submit} />
+        <Suspense fallback={<PlainEditor initialCode={code} language={language} canEdit={false} onChange={edit} onSubmit={submit} />}>
+          <CodeEditor initialCode={code} language={language} canEdit={canEdit} onChange={edit} onSubmit={submit} />
         </Suspense>
       </div>
 
@@ -200,12 +223,14 @@ export const CodePanel = ({
         </div>
       </Fold>
 
+      {!over && (
       <div className="flex flex-col gap-1">
         <Button type="submit" variant="primary" icon="play" disabled={!canSubmit} loading={running} aria-label="Submit code">
           {running ? "Running…" : "Submit"}
         </Button>
         {canEdit && disabledReason && <p className="text-center text-xs text-sub">{disabledReason}</p>}
       </div>
+      )}
     </form>
   )
 }

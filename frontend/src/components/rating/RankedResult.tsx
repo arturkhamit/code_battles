@@ -61,7 +61,7 @@ export const RankedResult = ({ outcome, username }: { outcome: RatingOutcome; us
                   {outcomeText[r.outcome] && <span className="block text-xs text-sub">{outcomeText[r.outcome]}</span>}
                 </th>
                 <td className="num px-2 py-2 text-right text-xs whitespace-nowrap text-text sm:px-3 sm:text-sm">
-                  {r.rating_before} <span aria-label="to">&rarr;</span> {r.rating_after}
+                  <span className="max-sm:hidden">{r.rating_before} <span aria-label="to">&rarr;</span> </span>{r.rating_after}
                 </td>
                 <td className="px-2 py-2 text-right sm:px-3">
                   <Delta value={r.delta} />

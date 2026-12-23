@@ -70,6 +70,20 @@ describe("matchmaking queue", () => {
     expect(mm.leaveQueue).toHaveBeenCalledTimes(1)
   })
 
+  it("leaving the page before the join is answered cancels the ticket and polls nothing", async () => {
+    let answer!: (r: ReturnType<typeof ok>) => void
+    mm.joinQueue.mockReturnValue(new Promise((r) => (answer = r)))
+    const onMatched = vi.fn()
+    const { result, unmount } = renderHook(() => useMatchmakingQueue(onMatched))
+    act(() => void result.current.join("duel"))
+    unmount()
+    await act(async () => answer(ok(searching())))
+    await tick(10_000)
+    expect(mm.leaveQueue).toHaveBeenCalledTimes(1)
+    expect(mm.pollQueue).not.toHaveBeenCalled()
+    expect(onMatched).not.toHaveBeenCalled()
+  })
+
   it("timeout ends the search with its own phase", async () => {
     mm.joinQueue.mockResolvedValue(ok(searching()))
     mm.pollQueue.mockResolvedValue(ok({ status: "timeout" }))

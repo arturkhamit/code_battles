@@ -15,6 +15,7 @@ import { Segmented } from "../components/ui/Segmented"
 import { TestsBar } from "../components/ui/TestsBar"
 import { Timer } from "../components/ui/Timer"
 import { VerdictPanel } from "../components/VerdictPanel"
+import { useMediaQuery } from "../hooks/use-media-query"
 import { usePageTitle } from "../hooks/use-page-title"
 import { BOARD, CATALOG, DUEL } from "../lib/landing"
 import { LADDER } from "../lib/rating"
@@ -48,7 +49,8 @@ const useReveal = () => {
           }
         }
       },
-      { rootMargin: "0px 0px -10% 0px" },
+      // on a phone a flick outruns the entrance: start it before the block is on screen
+      { rootMargin: window.matchMedia("(max-width: 1023px)").matches ? "0px 0px 20% 0px" : "0px 0px -10% 0px" },
     )
     el.querySelectorAll("[data-reveal]").forEach((n) => io.observe(n))
     return () => io.disconnect()
@@ -102,7 +104,7 @@ const EditorTile = ({ duel }: { duel: Duel }) => {
   return (
     <div data-ui className={`${tile} shutter overflow-hidden bg-sub-alt`} aria-label="Your editor in the demo duel" role="group">
       {/* a fixed height: as the output grows the editor gives way, as in a battle, and the page never jumps */}
-      <div className="flex h-[26rem] flex-col sm:h-[29.5rem] gap-3 p-4 sm:p-5">
+      <div className="flex h-[22rem] flex-col gap-3 sm:h-[29.5rem] p-4 sm:p-5">
         <div className="flex items-center justify-between gap-3">
           <Segmented
             name="demo-language"
@@ -138,7 +140,7 @@ const EditorTile = ({ duel }: { duel: Duel }) => {
 const TestsTile = ({ duel }: { duel: Duel }) => {
   const done = duel.phase === "done"
   return (
-    <div data-ui role="group" aria-label="Test results in the demo duel" className={`${tile} flex min-h-0 flex-col gap-5 overflow-hidden bg-sub-alt p-4 sm:p-5`}>
+    <div data-ui role="group" aria-label="Test results in the demo duel" className={`${tile} flex min-h-0 flex-col gap-5 overflow-hidden bg-sub-alt p-4 sm:p-5 max-lg:[&_[role=log]]:min-h-32`}>
       <div className="flex flex-col gap-1">
         <div className="flex items-baseline justify-between gap-3 text-sm">
           <span className="font-medium text-text">Opponent</span>
@@ -187,13 +189,15 @@ const TopRow = () => {
         <Link to="/" className={`${tile} flex h-15 items-center justify-center bg-sub-alt text-main`} aria-label="codebattles, home">
           <Icon name="logo" className="h-7 w-7" />
         </Link>
-        <div className={`${tile} flex items-center bg-sub-alt px-2 text-sm font-medium whitespace-nowrap max-md:justify-end lg:pl-[calc(50%-4.25rem)]`}>
+        <div className={`${tile} flex items-center bg-sub-alt px-2 text-sm font-medium whitespace-nowrap max-md:justify-between lg:pl-[calc(50%-4.25rem)]`}>
           <nav aria-label="Main" className="flex items-center gap-1 max-md:hidden">
             <a href="#how" className={navLink}>How it works</a>
             <a href="#problems" className={navLink}>Problems</a>
             <Link to="/leaderboard" className={navLink}>Leaderboard</Link>
             <Link to="/login" className={`${navLink} text-text`}>Sign in</Link>
           </nav>
+          <Link to="/login" className={`${navLink} text-text max-[374px]:hidden md:hidden`}>Sign in</Link>
+          <span aria-hidden="true" className="min-[375px]:hidden" />
           <MenuButton open={open} onToggle={() => setOpen((o) => !o)} controls="landing-nav" className="md:hidden" />
         </div>
         <Link to="/register" className={`${tile} flex items-center bg-main px-4 text-sm font-semibold text-bg transition-colors hover:bg-main-hover sm:px-6`}>
@@ -213,19 +217,19 @@ const TopRow = () => {
 }
 
 const Hero = ({ duel }: { duel: Duel }) => (
-  <div className="grid gap-2 lg:min-h-[max(40rem,calc(100svh-5.25rem))] lg:grid-cols-2 lg:grid-rows-[auto_1fr]">
-    <div className={`${tile} flex min-h-[30svh] items-end bg-sub-alt p-6`}>
-      <h1 className="font-semibold leading-[0.88] tracking-[-0.05em] text-text text-[clamp(4.5rem,9.4vw,10rem)]">
+  <div className="grid gap-2 lg:grid-cols-2">
+    <div className={`${tile} flex items-end bg-sub-alt p-5 max-lg:-order-2 lg:p-6`}>
+      <h1 className="font-semibold leading-[0.88] tracking-[-0.05em] text-text text-[clamp(4.5rem,12.5vw,15rem)]">
         <span className="enter-line block" style={{ "--i": 0 } as CSSProperties}>code</span>
         <span className="enter-line block text-main" style={{ "--i": 1 } as CSSProperties}>battles</span>
       </h1>
     </div>
     <EditorTile duel={duel} />
-    <div className="grid grid-cols-2 gap-2 lg:col-start-2 lg:row-start-2">
-      <p className={`${tile} enter-line bg-surface-2 p-5 text-[clamp(1.125rem,1.7vw,1.5rem)] leading-snug text-text sm:p-6`} style={{ "--i": 2 } as CSSProperties}>
+    <div className="grid gap-2 max-lg:-order-1 sm:grid-cols-2 lg:col-start-2 lg:row-start-2">
+      <p className={`${tile} enter-line bg-surface-2 p-5 text-[clamp(1.125rem,2vw,2rem)] leading-snug text-text sm:p-6`} style={{ "--i": 2 } as CSSProperties}>
         <Words>Live coding duels. Same problem, 30 minutes, and the first solution to pass every test wins.</Words>
       </p>
-      <p className={`${tile} enter-line bg-main p-5 text-[clamp(1.125rem,1.7vw,1.5rem)] leading-snug font-medium text-bg sm:p-6`} style={{ "--i": 3 } as CSSProperties}>
+      <p className={`${tile} enter-line bg-main p-5 text-[clamp(1.125rem,2vw,2rem)] leading-snug font-medium text-bg sm:p-6`} style={{ "--i": 3 } as CSSProperties}>
         <Words>1,000 problems, Python 3 and C++17, and an Elo rating that starts at 1200.</Words>
       </p>
     </div>
@@ -243,17 +247,17 @@ const STAGES = [
 ]
 
 const HowItWorks = () => (
-  <section id="how" aria-labelledby="how-title" className="scroll-mt-4 px-2 pt-24 lg:pt-32">
-    <h2 id="how-title" data-reveal className="mb-16 max-w-[14ch] text-display text-text">
+  <section id="how" aria-labelledby="how-title" className="scroll-mt-4 pt-14 lg:pt-24">
+    <h2 id="how-title" data-reveal className="mb-6 px-2 text-display lg:mb-8 text-text">
       <Words>How a battle goes</Words>
     </h2>
-    <ol data-ui className="grid gap-x-1.5 gap-y-6 md:grid-cols-2 lg:flex lg:flex-row lg:gap-1.5" aria-label="The stages of a ranked battle, sized by how long each takes">
+    <ol data-ui className="grid gap-2 lg:flex lg:flex-row" aria-label="The stages of a ranked battle, sized by how long each takes">
       {STAGES.map((s, i) => (
-        <li key={s.what} data-reveal style={{ "--i": i, flexGrow: s.grow } as CSSProperties} className="flex min-w-0 flex-col gap-3 lg:min-w-[12%] lg:basis-0">
-          <div className={`${tile} ${s.tone} flex min-h-18 items-start p-5 lg:h-[22vh]`}>
-            <span className="text-2xl leading-tight font-semibold">{s.what}</span>
+        <li key={s.what} data-reveal style={{ "--i": i, flexGrow: s.grow } as CSSProperties} className="flex min-w-0 max-lg:rounded-lg max-lg:bg-sub-alt lg:min-w-[12%] lg:basis-0 lg:flex-col lg:gap-3">
+          <div className={`${tile} ${s.tone} flex items-center p-4 max-lg:w-28 max-lg:shrink-0 lg:h-28 lg:items-start lg:p-5`}>
+            <span className="text-base leading-tight font-semibold lg:text-2xl">{s.what}</span>
           </div>
-          <p className="max-w-[24ch] text-lg leading-snug text-text"><Words>{s.clause}</Words></p>
+          <p className="text-base leading-snug text-text max-lg:p-4 lg:max-w-[24ch] lg:px-2 lg:text-lg"><Words>{s.clause}</Words></p>
         </li>
       ))}
     </ol>
@@ -267,7 +271,7 @@ const ProblemBoard = () => {
     setOpen(rest[Math.floor(Math.random() * rest.length)].id)
   }
   return (
-    <section id="problems" aria-labelledby="problems-title" className="scroll-mt-4 pt-24 lg:pt-32">
+    <section id="problems" aria-labelledby="problems-title" className="scroll-mt-4 pt-14 lg:pt-24">
       <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-4 px-2">
         <h2 id="problems-title" data-reveal className="text-display text-text">
           <Words>The problem board</Words>
@@ -279,7 +283,7 @@ const ProblemBoard = () => {
           <LoadingButton icon="shuffle" onAction={roll} pendingLabel="Rolling…" successLabel="Rolled">Random problem</LoadingButton>
         </div>
       </div>
-      <ul data-ui aria-label="Problems from the catalogue" className="mt-12 flex flex-col gap-1">
+      <ul data-ui aria-label="Problems from the catalogue" className="mt-6 flex flex-col gap-1 lg:mt-8">
         {BOARD.map((p, i) => {
           const isOpen = p.id === open
           return (
@@ -293,7 +297,7 @@ const ProblemBoard = () => {
                   className="grid min-h-16 w-full grid-cols-[2.5rem_1fr_auto] items-center gap-x-4 rounded-lg px-3 text-left sm:px-4 lg:min-h-18 lg:grid-cols-[4rem_1fr_11rem_7rem_6rem_8rem]"
                 >
                   <span className={`num text-sm ${isOpen ? "" : "text-sub"}`}>{p.id}</span>
-                  <span className="min-w-0 text-2xl leading-tight font-semibold [overflow-wrap:anywhere] lg:truncate">{p.name}</span>
+                  <span className="min-w-0 text-lg leading-tight font-semibold [overflow-wrap:anywhere] sm:text-2xl lg:truncate">{p.name}</span>
                   <span className="hidden text-lg lg:block">{p.source}</span>
                   <span className="num hidden text-right text-lg lg:block">{p.cfRating}</span>
                   <span className="num hidden text-right text-lg lg:block">{p.timeLimitS} s</span>
@@ -302,7 +306,7 @@ const ProblemBoard = () => {
                   </span>
                 </button>
                 <Fold open={isOpen}>
-                  <p id={`problem-${p.id}`} className="max-w-[68ch] pr-4 pb-6 pl-[4.25rem] text-lg leading-snug sm:pl-[4.5rem] lg:pl-24">
+                  <p id={`problem-${p.id}`} className="max-w-[68ch] pr-4 pb-6 pl-[4.25rem] text-base leading-snug sm:pl-[4.5rem] sm:text-lg lg:pl-24">
                     <Words>{p.lead}</Words>
                     <span className="num mt-2 block text-sm lg:hidden">
                       {p.source} · rating {p.cfRating} · {p.timeLimitS} s per test
@@ -339,11 +343,11 @@ const useTopPlayers = () => {
 const Standings = () => {
   const rows = useTopPlayers()
   return (
-    <section id="rating" aria-labelledby="rating-title" className="scroll-mt-4 pt-24 lg:pt-32">
-      <h2 id="rating-title" data-reveal className="mb-12 px-2 text-display text-text"><Words>Climb the ladder</Words></h2>
+    <section id="rating" aria-labelledby="rating-title" className="scroll-mt-4 pt-14 lg:pt-24">
+      <h2 id="rating-title" data-reveal className="mb-6 px-2 text-display lg:mb-8 text-text"><Words>Climb the ladder</Words></h2>
       <div className="grid gap-2 lg:grid-cols-[2fr_3fr]">
-        <div data-reveal className={`${tile} flex flex-col justify-between gap-10 bg-sub-alt p-5 sm:p-6`}>
-          <p className="max-w-[36ch] text-lg leading-snug text-text">
+        <div data-reveal className={`${tile} flex flex-col justify-between gap-6 bg-sub-alt lg:gap-10 p-5 sm:p-6`}>
+          <p className="max-w-[36ch] text-lg leading-snug text-text lg:text-2xl lg:leading-snug">
             <Words>You join at {START}, in Silver. Gold is {STANDING.next_league.at - START} points up, and every ranked battle moves you along this bar.</Words>
           </p>
           <div data-ui><LeagueProgress p={STANDING} /></div>
@@ -367,22 +371,22 @@ const Standings = () => {
 }
 
 const Figures = () => (
-  <section aria-labelledby="figures-title" className="relative grid gap-2 pt-24 lg:grid-cols-12 lg:pt-32">
-    <h2 id="figures-title" data-reveal className="text-title text-text max-lg:mb-4 max-lg:px-2 lg:absolute lg:top-32 lg:left-[calc(50%+1.25rem)] lg:mt-6">
+  <section aria-labelledby="figures-title" className="grid gap-2 pt-14 lg:grid-cols-12 lg:pt-24">
+    <h2 id="figures-title" data-reveal className="mb-4 px-2 text-title text-text lg:col-span-12">
       <Words>Problems, time and rating</Words>
     </h2>
-    <div data-reveal className={`${tile} flex flex-col justify-between bg-main p-7 text-bg max-lg:min-h-[56vw] lg:col-span-6 lg:h-[70vh]`}>
+    <div data-reveal className={`${tile} flex flex-col justify-between gap-4 bg-main p-5 text-bg lg:col-span-6 lg:min-h-64 lg:p-6`}>
       <p className="num text-display">{CATALOG.total.toLocaleString("en")}</p>
       <p className="max-w-[32ch] text-lg leading-snug">
         <Words>problems: {CATALOG.difficulty.easy} easy, {CATALOG.difficulty.medium} medium, {CATALOG.difficulty.hard} hard and {CATALOG.difficulty.unknown} without a grade yet.</Words>
       </p>
     </div>
     <div className="grid grid-cols-2 gap-2 lg:col-span-6 lg:grid-cols-6">
-      <div data-reveal style={{ "--i": 1 } as CSSProperties} className={`${tile} flex flex-col justify-between gap-8 bg-text p-6 text-bg lg:col-span-3 lg:mt-[14vh] lg:h-[44vh]`}>
+      <div data-reveal style={{ "--i": 1 } as CSSProperties} className={`${tile} flex flex-col gap-3 bg-text p-5 lg:justify-between lg:p-6 text-bg lg:col-span-3`}>
         <p className="num text-display">30</p>
         <p className="text-lg leading-snug"><Words>minutes for a duel, or for a battle of three or four players.</Words></p>
       </div>
-      <div data-reveal style={{ "--i": 2 } as CSSProperties} className={`${tile} flex flex-col justify-between gap-8 bg-surface-2 p-6 text-text max-lg:mt-8 lg:col-span-3 lg:mt-[26vh] lg:h-[34vh]`}>
+      <div data-reveal style={{ "--i": 2 } as CSSProperties} className={`${tile} flex flex-col gap-3 bg-surface-2 p-5 text-text lg:justify-between lg:p-6 lg:col-span-3`}>
         <p className="num text-display">1200</p>
         <p className="text-lg leading-snug"><Words>is where every rating starts. Six leagues run from Bronze to Master.</Words></p>
       </div>
@@ -390,8 +394,8 @@ const Figures = () => (
   </section>
 )
 
-const Close = () => (
-  <section aria-labelledby="close-title" className="grid gap-2 pt-24 lg:grid-cols-12 lg:pt-32">
+const Close = ({ large }: { large: boolean }) => (
+  <section aria-labelledby="close-title" className="grid gap-2 pt-14 lg:grid-cols-12 lg:pt-24">
     <img
       src="/landing/chess-clock.jpg"
       width={900}
@@ -401,7 +405,7 @@ const Close = () => (
       alt="A two-faced chess clock on a wooden table: one dial for each player"
       className={`${tile} h-full min-h-60 w-full object-cover max-lg:hidden lg:col-span-3 lg:-ml-2 lg:w-[calc(100%+0.5rem)] lg:rounded-l-none`}
     />
-    <div data-reveal className={`${tile} flex flex-col justify-center gap-5 bg-main p-8 text-bg sm:p-10 max-lg:mx-2 lg:col-span-6 lg:min-h-90`}>
+    <div data-reveal className={`${tile} flex flex-col justify-center gap-5 bg-main p-5 text-bg sm:p-10 lg:col-span-6 lg:min-h-90`}>
       <h2 id="close-title" className="text-title"><Words>Start with your first duel</Words></h2>
       <p className="max-w-[46ch] text-lg leading-snug">
         <Words>Warm up on any problem in Training, or go straight to ranked. Your rating starts at 1200 and settles after ten games.</Words>
@@ -412,10 +416,10 @@ const Close = () => (
         </Link>
       </div>
     </div>
-    <ol data-ui aria-label="Leagues and the rating each starts at" className={`${tile} flex flex-col justify-center gap-2 bg-sub-alt p-5 max-lg:mx-2 lg:col-span-3 lg:-mr-2 lg:rounded-r-none`}>
+    <ol data-ui aria-label="Leagues and the rating each starts at" className={`${tile} flex flex-col justify-center gap-2 bg-sub-alt p-5 max-lg:grid max-lg:grid-cols-2 max-lg:gap-x-6 max-lg:gap-y-3 lg:col-span-3 lg:-mr-2 lg:rounded-r-none`}>
       {[...LADDER].reverse().map((l) => (
         <li key={l.key} className="flex items-center justify-between gap-2">
-          <LeagueBadge league={l} />
+          <LeagueBadge league={l} size={large ? "lg" : "md"} />
           <span className="num text-lg font-semibold text-text">{l.from}</span>
         </li>
       ))}
@@ -428,8 +432,8 @@ const BLOCKS = ["bg-main", "bg-accent", "bg-text"]
 const HEIGHTS = [78, 92, 64, 100, 70, 86, 96, 60, 82, 74, 90]
 
 const Footer = () => (
-  <footer className="pt-24 pb-[max(1rem,env(safe-area-inset-bottom))] lg:pt-32 [&>div:not(:first-child)]:px-2">
-    <div role="img" aria-label="codebattles" className="flex h-[22svh] items-end gap-1 lg:h-[34svh]">
+  <footer className="pt-14 pb-[max(1rem,env(safe-area-inset-bottom))] lg:pt-24 [&>div:not(:first-child)]:px-2">
+    <div role="img" aria-label="codebattles" className="flex h-20 items-end gap-1 lg:h-44">
       {WORD.split("").map((ch, i) => (
         <span
           key={i}
@@ -440,7 +444,7 @@ const Footer = () => (
         </span>
       ))}
     </div>
-    <div className="mt-14 grid grid-cols-2 gap-x-6 gap-y-8 text-sm lg:grid-cols-12">
+    <div className="mt-8 grid grid-cols-2 gap-x-6 gap-y-6 lg:mt-14 text-sm lg:grid-cols-12">
       {[
         { title: "Play", links: [["Training", "/training"], ["Unranked", "/unranked"], ["Ranked", "/ranked"]] },
         { title: "Compete", links: [["Leaderboard", "/leaderboard"]] },
@@ -450,7 +454,7 @@ const Footer = () => (
         <nav key={col.title} aria-label={col.title} className="flex flex-col gap-2 lg:col-span-2">
           <p className="font-medium text-text">{col.title}</p>
           {col.links.map(([label, to]) => (
-            <Link key={to} to={to} className="text-sub transition hover:text-text">{label}</Link>
+            <Link key={to} to={to} className="text-sub transition hover:text-text pointer-coarse:-my-1 pointer-coarse:py-2.5">{label}</Link>
           ))}
         </nav>
       ))}
@@ -459,7 +463,7 @@ const Footer = () => (
         <a href="https://commons.wikimedia.org/w/index.php?curid=171827316" className="underline underline-offset-2 hover:text-text">Wikimedia Commons</a>.
       </p>
     </div>
-    <div className="mt-12 flex items-center justify-between gap-4 text-sm text-sub">
+    <div className="mt-8 flex items-center justify-between gap-4 text-sm lg:mt-12 text-sub">
       <p>© {new Date().getFullYear()} codebattles</p>
       <a href="#top" className="inline-flex min-h-10 items-center rounded-lg bg-sub-alt px-4 font-medium text-text transition hover:bg-surface-2 pointer-coarse:min-h-11">Back to top</a>
     </div>
@@ -470,6 +474,7 @@ export const LandingPage = () => {
   usePageTitle("")
   const root = useReveal()
   const duel = useDuel()
+  const large = useMediaQuery("(min-width: 1024px)")
   return (
     <div ref={root} id="top" className="landing flex min-h-dvh flex-col gap-2 bg-bg p-2 pt-[max(0.5rem,env(safe-area-inset-top))]">
       <TopRow />
@@ -479,7 +484,7 @@ export const LandingPage = () => {
         <ProblemBoard />
         <Standings />
         <Figures />
-        <Close />
+        <Close large={large} />
       </main>
       <Footer />
     </div>

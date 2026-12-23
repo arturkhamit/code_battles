@@ -71,7 +71,7 @@ const Slides = ({ onClose }: { onClose: () => void }) => {
           <h2 id="welcome-title" className="text-lg font-semibold text-text">
             <Words key={i}>{slide.title}</Words>
           </h2>
-          <div key={i} className="min-h-44 text-sm text-sub">{slide.body}</div>
+          <div key={i} className="text-sm sm:min-h-44 text-sub">{slide.body}</div>
         </div>
         <div className="flex items-center gap-2">
           <div className="mr-auto flex items-center gap-1.5" role="img" aria-label={`Step ${i + 1} of ${SLIDES.length}`}>

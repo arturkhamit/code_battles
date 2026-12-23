@@ -15,7 +15,7 @@ export const AuthShell = ({ title, subtitle, children, footer }: { title: string
       <p className="mt-1 text-sm text-sub"><Words>{subtitle}</Words></p>
       {children}
     </main>
-    <p style={turn(2)} className="block-in text-sm text-sub">{footer}</p>
+    <p style={turn(2)} className="block-in text-sm text-sub pointer-coarse:[&_a]:inline-block pointer-coarse:[&_a]:py-3">{footer}</p>
   </div>
 )
 

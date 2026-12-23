@@ -42,7 +42,7 @@ export const LeagueProgress = ({ p }: { p: Pick<PlayerProfile, "rating" | "leagu
       </div>
       <ol className="flex" aria-hidden="true">
         {LADDER.map((l, i) => (
-          <li key={l.key} style={{ width: `${((l.to - l.from) / span) * 100}%` }} className={`truncate pr-0.5 text-[11px] sm:text-xs ${i === current ? "font-medium text-text" : i < current ? "text-main" : "text-sub"}`}>
+          <li key={l.key} style={{ width: `${((l.to - l.from) / span) * 100}%` }} className={`truncate pr-0.5 text-[11px] ${i === current ? "" : "max-[359px]:invisible"} sm:text-xs ${i === current ? "font-medium text-text" : i < current ? "text-main" : "text-sub"}`}>
             {l.label}
           </li>
         ))}

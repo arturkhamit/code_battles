@@ -37,6 +37,7 @@ export const useMatchmakingQueue = (onMatched: (battleId: number) => void) => {
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const searching = useRef(false)
   const failures = useRef(0)
+  const gone = useRef(false) // the page was left: answers still on their way start nothing
   const onMatchedRef = useRef(onMatched)
   const pollRef = useRef<() => void>(() => {})
   useEffect(() => {
@@ -102,6 +103,10 @@ export const useMatchmakingQueue = (onMatched: (battleId: number) => void) => {
       setError(null)
       setPhase("joining")
       const result = await joinQueue(mode)
+      if (gone.current) {
+        if (result.ok) void leaveQueue()
+        return
+      }
       if (!result.ok) {
         setError(describeJoinError(result.error))
         setPhase("error")
@@ -115,6 +120,7 @@ export const useMatchmakingQueue = (onMatched: (battleId: number) => void) => {
   /** Resume a ticket that is already there (the page was reloaded while searching). */
   const resume = useCallback(async () => {
     const result = await pollQueue()
+    if (gone.current) return // the ticket expires by itself without polls
     if (result.ok && result.data.status === "searching" && apply(result.data)) begin()
   }, [apply, begin])
 
@@ -135,13 +141,14 @@ export const useMatchmakingQueue = (onMatched: (battleId: number) => void) => {
   }, [stop])
 
   // leaving the page ends the search (the ticket would also expire in 20 s without polls)
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    gone.current = false
+    return () => {
+      gone.current = true
       if (searching.current) void leaveQueue()
       stop()
-    },
-    [stop],
-  )
+    }
+  }, [stop])
 
   const reset = useCallback(() => {
     setError(null)

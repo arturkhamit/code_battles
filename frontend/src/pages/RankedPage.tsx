@@ -24,8 +24,8 @@ import type { QueueMode, QueueStatus } from "../types/matchmaking"
 import type { MatchRow } from "../types/rating"
 
 const MODES: { value: QueueMode; label: string }[] = [
-  { value: "duel", label: "Duel (1v1)" },
-  { value: "ffa", label: "Free for all (3–4)" },
+  { value: "duel", label: "Duel" },
+  { value: "ffa", label: "Free for all" },
 ]
 
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`
@@ -121,6 +121,7 @@ export const RankedPage = () => {
   useEffect(() => {
     if (authed) void resume()
   }, [authed, resume])
+  useEffect(() => refresh(), [refresh]) // the battle in progress may have ended since the header asked
 
   if (auth.status === "loading") {
     return <div className="flex flex-col gap-4" aria-busy="true"><Skeleton className="h-10 w-64" /><Skeleton className="h-48" /></div>
@@ -155,7 +156,7 @@ export const RankedPage = () => {
               </Card>
             )}
 
-            {queue.phase === "searching" || found ? (
+            {me?.active_battle_id && !busy ? null : queue.phase === "searching" || found ? (
               <SearchingCard status={queue.status} onCancel={queue.cancel} />
             ) : (
               <Card title="Find a match">

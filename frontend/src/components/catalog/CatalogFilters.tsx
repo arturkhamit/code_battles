@@ -33,8 +33,8 @@ const crossOn = "group-hover:rotate-45 group-hover:scale-100 group-hover:opacity
  * A filter on or off. Pointing at one that is on turns its count into a cross in a circle: a click takes it away.
  * The icon is the plus in a circle of arturkhamitov.online, turned 45 degrees. Both share one grid cell, so the chip keeps its width.
  */
-const FilterChip = ({ active, count, onClick, children }: { active: boolean; count?: number; onClick: () => void; children: ReactNode }) => (
-  <button type="button" aria-pressed={active} onClick={onClick} className={`${chipClass(active)} group`}>
+const FilterChip = ({ active, count, onClick, children, className = "" }: { active: boolean; count?: number; onClick: () => void; children: ReactNode; className?: string }) => (
+  <button type="button" aria-pressed={active} onClick={onClick} className={`${chipClass(active)} group ${className}`}>
     {children}
     <span className="grid place-items-center">
       <span className={`num col-start-1 row-start-1 text-sub transition-[opacity,scale] duration-200 ease-out motion-reduce:transition-none ${active ? countOff : ""}`}>
@@ -106,7 +106,7 @@ export const CatalogFilters = ({ params, update, facets }: Props) => {
         {DIFFICULTIES.map((d) => {
           const active = difficulties.includes(d)
           return (
-            <FilterChip key={d} active={active} count={difficultyCount(d)} onClick={() => update({ difficulty: toggle(difficulties, d) })}>
+            <FilterChip key={d} active={active} className={`max-sm:grow max-sm:justify-center max-sm:px-2 ${active ? "" : "max-sm:[&>:last-child]:hidden"}`} count={difficultyCount(d)} onClick={() => update({ difficulty: toggle(difficulties, d) })}>
               <span className={`h-2 w-2 rounded-full ${difficultyDot[d]}`} aria-hidden="true" />
               <span className="capitalize">{d}</span>
             </FilterChip>

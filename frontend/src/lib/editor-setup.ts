@@ -63,6 +63,8 @@ export const editorSetup = (onSubmit: () => void): Extension => [
   bracketMatching(),
   closeBrackets(),
   highlightActiveLine(),
+  // a phone fits about 30 characters: a line that scrolls sideways hides its own start
+  window.matchMedia?.("(max-width: 639px)").matches ? EditorView.lineWrapping : [],
   syntaxHighlighting(colours),
   theme,
   EditorView.contentAttributes.of({ "aria-label": "Code editor" }),

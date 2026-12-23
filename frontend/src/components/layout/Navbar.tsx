@@ -16,7 +16,7 @@ export const Navbar = ({ vertical = false, onNavigate, username }: { vertical?: 
           to={tab.to}
           onClick={onNavigate}
           className={({ isActive }) =>
-            `flex min-h-10 items-center gap-2 rounded-lg px-3 text-sm font-medium transition-colors ${
+            `flex min-h-10 items-center gap-2 rounded-lg pointer-coarse:min-h-11 px-3 text-sm font-medium transition-colors ${
               isActive ? "bg-sub-alt text-text" : "text-sub hover:bg-sub-alt/60 hover:text-text"
             }`
           }

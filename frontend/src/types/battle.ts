@@ -34,6 +34,8 @@ export type BattleFacts = {
   maxParticipants: number
   creatorName: string | null
   durationMinutes: number | null
+  /** the creator only */
+  inviteCode: string | null
 }
 
 export type LogEntry = {

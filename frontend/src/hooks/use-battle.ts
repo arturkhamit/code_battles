@@ -28,6 +28,10 @@ import { useWebSocket, type WsCloseInfo, type WsTarget } from "./use-websocket"
 
 const MAX_LOGS = 500
 
+/** The verdict goes to the socket that sent the code: with that socket gone, Submit must not wait for it. */
+const unjudged = (status: SubmitStatus): SubmitStatus =>
+  status.kind === "running" ? { kind: "error", message: "The connection dropped before the verdict came. If it does not show up, submit again." } : status
+
 type Action =
   | { type: "LOG"; entry: LogEntry }
   | { type: "JOINED"; isSpectator: boolean; isCreator: boolean; count: number; facts: BattleFacts; ranked: boolean; finished: boolean }
@@ -42,6 +46,7 @@ type Action =
   | { type: "PHASE"; phase: BattlePhase }
   | { type: "SUBMIT"; status: SubmitStatus }
   | { type: "WS_ERROR"; message: string }
+  | { type: "DROPPED" }
   | { type: "CLOSED"; code: number; message: string }
   | { type: "CLEAR_ERROR" }
 
@@ -98,9 +103,12 @@ export const reducer = (state: BattleState, action: Action): BattleState => {
             ? { kind: "error", message: action.message }
             : state.submitStatus,
       }
+    case "DROPPED":
+      return { ...state, submitStatus: unjudged(state.submitStatus) }
     case "CLOSED":
       return {
         ...state,
+        submitStatus: unjudged(state.submitStatus),
         closed: { code: action.code, message: action.message },
         phase: state.phase === "finished" ? "finished" : "closed",
       }
@@ -162,6 +170,7 @@ export const useBattle = (target: WsTarget, userId: number, username: string) =>
               maxParticipants: event.data.max_participants,
               creatorName: event.data.creator_username ?? null,
               durationMinutes: event.data.duration ?? null,
+              inviteCode: event.data.invite_code ?? null,
             },
           })
           if (typeof task_id === "number") {
@@ -269,6 +278,7 @@ export const useBattle = (target: WsTarget, userId: number, username: string) =>
   const handleClose = useCallback(
     ({ code, retryIn }: WsCloseInfo) => {
       if (retryIn !== null) {
+        dispatch({ type: "DROPPED" })
         addLog(`Connection lost. Reconnecting in ${Math.round(retryIn / 1000)} s...`, "error")
         return
       }
@@ -332,6 +342,7 @@ export const useBattle = (target: WsTarget, userId: number, username: string) =>
       if (cancelled) return
       if (result.ok) {
         const finished = result.data.status === "finished"
+        if (typeof result.data.task_id === "number") dispatch({ type: "TASK", taskId: result.data.task_id })
         dispatch({
           type: "STORED",
           ranked: result.data.ranked,

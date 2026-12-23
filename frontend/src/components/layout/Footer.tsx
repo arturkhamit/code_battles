@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom"
 import { CONFIG } from "../../config"
 
-const linkClass = "rounded px-1 py-1 transition hover:text-text"
+const linkClass = "rounded px-1 py-1 transition hover:text-text pointer-coarse:px-2 pointer-coarse:py-3"
 
 // GitHub and contact appear only when the deployment sets them (VITE_GITHUB_URL, VITE_CONTACT_EMAIL)
 export const Footer = () => (

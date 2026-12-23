@@ -10,11 +10,14 @@ import { Badge, type BadgeTone } from "../components/ui/Badge"
 import { Button } from "../components/ui/Button"
 import { Card, type CardVariant } from "../components/ui/Card"
 import { Icon, type IconName } from "../components/ui/Icon"
+import { PhoneTabs } from "../components/ui/PhoneTabs"
+import { Skeleton } from "../components/ui/Skeleton"
 import { Timer } from "../components/ui/Timer"
 import { RankedActions, RankedResult } from "../components/rating/RankedResult"
 import { useAuthContext } from "../hooks/auth-context"
 import { useMyRating } from "../hooks/my-rating-context"
 import { useBattle } from "../hooks/use-battle"
+import { useMediaQuery } from "../hooks/use-media-query"
 import { usePageTitle } from "../hooks/use-page-title"
 import { useRatingResult, type RatingOutcome } from "../hooks/use-rating-result"
 import { battleLink, getKnownBattle, rememberBattle } from "../lib/battles"
@@ -39,7 +42,10 @@ const InviteLink = ({ link }: { link: string }) => {
 
   return (
     <div className="flex flex-col gap-1.5">
-      <label htmlFor="invite-link" className="text-xs font-medium text-sub">Invite link</label>
+      <div className="flex flex-wrap justify-between gap-x-3 text-xs">
+        <label htmlFor="invite-link" className="font-medium text-sub">Invite link</label>
+        <span className="text-main" aria-live="polite">{hint}</span>
+      </div>
       <div className="flex">
         <input
           id="invite-link"
@@ -54,7 +60,6 @@ const InviteLink = ({ link }: { link: string }) => {
           Copy
         </Button>
       </div>
-      <span className="min-h-4 text-xs text-main" aria-live="polite">{hint}</span>
     </div>
   )
 }
@@ -173,6 +178,32 @@ const ResultCard = ({ result, userId, isSpectator, taskId, ranked, rating, usern
   )
 }
 
+/** Leaving a running battle can cost the game, so it is asked once. */
+const LeaveDialog = ({ open, ranked, to, onClose }: { open: boolean; ranked: boolean; to: string; onClose: () => void }) => {
+  const ref = useRef<HTMLDialogElement>(null)
+  useEffect(() => {
+    const dialog = ref.current
+    if (open && dialog && !dialog.open) dialog.showModal()
+    if (!open && dialog?.open) dialog.close()
+  }, [open])
+  return (
+    <dialog ref={ref} onClose={onClose} aria-labelledby="leave-title" className="m-auto w-[min(26rem,calc(100vw-2rem))] max-w-none rounded-xl border border-card-border bg-sub-alt p-5 text-text">
+      <h2 id="leave-title" className="text-lg font-semibold">Leave the battle?</h2>
+      <p className="mt-2 text-sm text-sub">
+        {ranked
+          ? "The clock keeps running. If you are away for more than 60 seconds, you lose the battle and rating points."
+          : "The battle goes on without you. You can come back by the same link while it is running."}
+      </p>
+      <div className="mt-5 flex justify-end gap-2">
+        <Button onClick={onClose}>Stay</Button>
+        <Link to={to} className={buttonClass("danger")}>Leave</Link>
+      </div>
+    </dialog>
+  )
+}
+
+type Tab = "task" | "code" | "log"
+
 type BattleViewProps = { battleId: number; role?: string; invite?: string; userId: number; username: string }
 
 const CANCEL_REDIRECT_S = 5
@@ -210,7 +241,7 @@ const BattleView = ({ battleId, role, invite, userId, username }: BattleViewProp
     if (invite) rememberBattle(battleId, { invite })
   }, [battleId, invite])
 
-  const inviteCode = known.invite ?? invite
+  const inviteCode = known.invite ?? invite ?? state.facts?.inviteCode ?? undefined
   const type = state.facts?.type ?? known.type
   const watchLink = `/battle/${battleId}?role=spectator${inviteCode ? `&invite=${encodeURIComponent(inviteCode)}` : ""}`
   const phaseLabel = { connecting: "Connecting…", lobby: "Lobby", active: "Live", finished: "Finished", closed: "Disconnected" }[state.phase]
@@ -222,21 +253,61 @@ const BattleView = ({ battleId, role, invite, userId, username }: BattleViewProp
     closed: { tone: "neutral" },
   }
 
+  const wide = useMediaQuery("(min-width: 1024px)")
+  const [picked, setPicked] = useState<Tab>("task")
+  const over = state.phase === "finished" || state.phase === "closed"
+  const canCode = state.phase !== "lobby" && state.phase !== "connecting"
+  const tab = picked === "code" && !canCode ? "task" : picked
+  const top = useRef<HTMLDivElement>(null)
+  const lastChat = state.logs.findLast((l) => l.level === "chat")
+  const [seenChat, setSeenChat] = useState(lastChat)
+  const pick = (next: Tab) => {
+    setSeenChat(lastChat)
+    setPicked(next)
+    // scrolled down a long statement: the other panel starts at its top
+    if (top.current && top.current.getBoundingClientRect().top < 0) top.current.scrollIntoView()
+  }
+  // on a phone the result comes in above the panels: show it
+  const decided = state.result !== null
+  useEffect(() => {
+    if (!decided || wide) return
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur() // puts the keyboard away
+    window.scrollTo({ top: 0, behavior: "smooth" })
+  }, [decided, wide])
+
+  const [leaving, setLeaving] = useState(false)
+  const home = state.ranked ? "/ranked" : "/unranked"
+  const atStake = state.phase === "active" && !state.isSpectator
+  // the battle never opened (private, unknown, full): the notice says it all, there is nothing to show under it
+  const shut = state.phase === "closed" && !taskInfo && !battle.lookingUp
+
+  const news = (
+    <>
+      {state.phase === "lobby" && !state.cancelled && (
+        <LobbyCard state={state} battleId={battleId} inviteCode={inviteCode} onStart={battle.handleStart} />
+      )}
+      {state.result && (
+        <ResultCard result={state.result} userId={userId} isSpectator={state.isSpectator} taskId={state.taskId} ranked={state.ranked} rating={rating} username={username} />
+      )}
+    </>
+  )
+
   return (
     <div className="flex flex-1 flex-col gap-4 xl:min-h-0">
-      <header className="block-in flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-card-border bg-sub-alt px-4 py-3">
+      <header className="block-in flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-card-border bg-sub-alt px-3 py-3 sm:gap-x-4 sm:px-4">
         <h1 className="text-base font-semibold text-text">
           Battle <span className="num">#{battleId}</span>
           {type && <span className="ml-2 text-sm font-normal text-sub">{type === "1v1" ? "1v1" : "Group"}</span>}
         </h1>
         <Badge {...phaseTone[state.phase]}>{phaseLabel}</Badge>
-        {state.phase === "active" && (
+        {state.phase === "active" && wide && (
           <Timer label="Time left" time={timer.label} urgent={timer.remaining !== null && timer.remaining <= 60} />
         )}
         {state.participantsCount !== null && (
-          <span className="num inline-flex items-center gap-1 text-xs text-sub">
+          <span className={`num inline-flex items-center gap-1 text-xs text-sub ${state.phase === "active" ? "" : "max-lg:hidden"}`}>
             <Icon name="users" className="h-3.5 w-3.5" />
-            {state.participantsCount}/{state.facts?.maxParticipants ?? "?"} players
+            {state.participantsCount}/{state.facts?.maxParticipants ?? "?"}
+            <span className="max-sm:sr-only"> players</span>
           </span>
         )}
         {state.isSpectator && (
@@ -245,10 +316,15 @@ const BattleView = ({ battleId, role, invite, userId, username }: BattleViewProp
             You are watching
           </span>
         )}
-        <Link to={state.ranked ? "/ranked" : "/unranked"} className={`${buttonClass("danger", "sm")} ml-auto`} aria-label="Leave the battle">
-          Leave
-        </Link>
+        {atStake ? (
+          <Button size="sm" variant="danger" onClick={() => setLeaving(true)} className="ml-auto" aria-label="Leave the battle">Leave</Button>
+        ) : (
+          <Link to={home} className={`${buttonClass(over ? "secondary" : "danger", "sm")} ml-auto`} aria-label={over ? undefined : "Leave the battle"}>
+            {over ? "Back" : "Leave"}
+          </Link>
+        )}
       </header>
+      <LeaveDialog open={leaving && atStake} ranked={state.ranked} to={home} onClose={() => setLeaving(false)} />
 
       {state.cancelled && <CancelledNotice />}
       {state.ranked && state.facts?.type === "1v1" && state.phase === "active" && state.opponentLeft && !state.isSpectator && (
@@ -273,31 +349,60 @@ const BattleView = ({ battleId, role, invite, userId, username }: BattleViewProp
       )}
       {state.error && <ErrorBanner error={state.error} onDismiss={battle.clearError} />}
 
+      {!wide && news}
+
+      <div ref={top} className="-mb-4 scroll-mt-2 lg:hidden" />
+      {!shut && (
+      <PhoneTabs<Tab>
+        name="battle-tab"
+        label="Show"
+        value={tab}
+        onChange={pick}
+        options={[
+          { value: "task", label: "Task" },
+          ...(canCode ? [{ value: "code" as const, label: "Code" }] : []),
+          {
+            value: "log",
+            label: (
+              <>
+                Log
+                {tab !== "log" && lastChat !== seenChat && <span className="h-2 w-2 rounded-full bg-accent"><span className="sr-only">new message</span></span>}
+              </>
+            ),
+          },
+        ]}
+        aside={state.phase === "active" && !wide && <Timer label="Time left" time={timer.label} urgent={timer.remaining !== null && timer.remaining <= 60} />}
+      />
+      )}
+
+      {!shut && (
       <Panes id="battle" initial={[32, 46, 22]} min={[18, 30, 14]} labels={["the task", "your solution", "the battle log"]} className="grid flex-1 grid-cols-1 gap-4 lg:grid-cols-[1fr_1.3fr] xl:min-h-[30rem]">
-        <FloatingCard order={1} aria-label="Task" className="max-h-[70dvh] lg:max-h-none xl:min-h-0">
+        <FloatingCard order={1} aria-label="Task" className={`xl:min-h-0 ${tab === "task" ? "" : "max-lg:hidden"}`}>
           <TaskPanel task={taskInfo} phase={state.phase} />
         </FloatingCard>
 
-        <FloatingCard order={2} aria-label="Your solution" className="gap-4 xl:min-h-0">
-          {state.phase === "lobby" && (
-            <LobbyCard state={state} battleId={battleId} inviteCode={inviteCode} onStart={battle.handleStart} />
+        <FloatingCard order={2} aria-label="Your solution" className={`gap-4 xl:min-h-0 ${tab === "code" ? "" : "max-lg:hidden"}`}>
+          {wide && news}
+          {wide && state.phase === "lobby" && (
+            <p className="flex min-h-40 flex-1 items-center justify-center rounded-lg border border-dashed border-card-border text-sm text-sub">{state.isSpectator ? "The battle has not started yet." : "Your editor opens here when the battle starts."}</p>
           )}
-          {state.result && (
-            <ResultCard result={state.result} userId={userId} isSpectator={state.isSpectator} taskId={state.taskId} ranked={state.ranked} rating={rating} username={username} />
+          {state.phase === "connecting" && <Skeleton className="h-72" />}
+          {canCode && (
+            <CodePanel
+              phase={state.phase}
+              isSpectator={state.isSpectator}
+              submitStatus={state.submitStatus}
+              onSubmit={battle.handleSubmit}
+              draftKey={`cb_battle_${battleId}`}
+            />
           )}
-          <CodePanel
-            phase={state.phase}
-            isSpectator={state.isSpectator}
-            submitStatus={state.submitStatus}
-            onSubmit={battle.handleSubmit}
-            draftKey={`cb_battle_${battleId}`}
-          />
         </FloatingCard>
 
-        <FloatingCard order={3} title="Battle log" className="min-h-80 lg:col-span-2 xl:col-span-1 xl:min-h-0">
+        <FloatingCard order={3} title="Battle log" className={`min-h-80 lg:col-span-2 xl:col-span-1 xl:min-h-0 ${tab === "log" ? "max-lg:h-[70dvh]" : "max-lg:hidden"}`}>
           <LogPanel logs={state.logs} phase={state.phase} onSendChat={battle.handleChat} />
         </FloatingCard>
       </Panes>
+      )}
     </div>
   )
 }

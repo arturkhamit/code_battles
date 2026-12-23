@@ -70,7 +70,7 @@ export const Segmented = <T extends string>({ name, value, onChange, options, la
         <label
           key={o.value}
           className={`relative flex cursor-pointer items-center justify-center gap-1.5 text-center font-medium transition-colors duration-150 select-none has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent ${
-            size === "sm" ? "min-h-7 rounded-md px-2.5 text-xs pointer-coarse:min-h-9" : `min-h-9 rounded-md text-sm pointer-coarse:min-h-10 ${fit ? "px-2.5 sm:min-w-20 sm:px-4" : "px-3"}`
+            size === "sm" ? "min-h-7 rounded-md px-2.5 text-xs pointer-coarse:min-h-9" : `min-h-9 rounded-md text-sm pointer-coarse:min-h-10 ${fit ? "px-2.5 sm:min-w-14 sm:px-4 xl:min-w-20" : "px-3"}`
           } ${off ? "cursor-not-allowed opacity-50" : ""} ${
             active ? "text-text" : "text-sub hover:text-text"
           }`}

@@ -19,13 +19,13 @@ export const MatchList = ({ matches, own = false }: { matches: MatchRow[]; own?:
     {matches.map((m, i) => {
       const style = resultStyle[m.result] ?? { tone: "neutral" as const, icon: "dot" as const }
       return (
-        <li key={m.battle_id} style={turn(i)} className="block-in flex flex-wrap items-center gap-x-4 gap-y-1.5 rounded-lg bg-surface-2 px-3 py-2.5" data-testid="match">
-          <Badge tone={style.tone} icon={style.icon} className="w-[4.5rem] justify-center">
+        <li key={m.battle_id} style={turn(i)} className="block-in grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 rounded-lg bg-surface-2 px-3 py-2.5 sm:flex" data-testid="match">
+          <Badge tone={style.tone} icon={style.icon} className="w-[4.5rem] justify-center max-sm:order-1">
             {resultLabel[m.result] ?? m.result}
           </Badge>
-          <div className="min-w-0 flex-1 basis-40">
-            <p className="truncate text-sm font-medium text-text">{m.task?.name ?? (m.task ? `Task ${m.task.id}` : "Battle")}</p>
-            <p className="truncate text-xs text-sub">
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-medium text-text max-sm:line-clamp-2 sm:truncate">{m.task?.name ?? (m.task ? `Task ${m.task.id}` : "Battle")}</p>
+            <p className="truncate text-xs text-sub pointer-coarse:-my-2 pointer-coarse:py-2 pointer-coarse:[&_a]:py-2">
               {m.opponents.length > 0 ? (
                 <>
                   vs{" "}
@@ -42,19 +42,19 @@ export const MatchList = ({ matches, own = false }: { matches: MatchRow[]; own?:
               {m.players_count > 2 && m.place !== null && ` · ${ordinal(m.place)} of ${m.players_count}`}
             </p>
           </div>
-          <div className="flex items-center gap-4">
+          <div className="contents sm:flex sm:items-center sm:gap-4">
             {m.rating_delta !== null ? (
-              <span className="flex items-center gap-2">
-                <Delta value={m.rating_delta} />
+              <span className="flex items-center justify-end gap-2">
+                {m.rating_delta === 0 ? <span className="text-xs text-sub">No change</span> : <Delta value={m.rating_delta} />}
                 {m.rating_after !== null && <Rating value={m.rating_after} className="text-xs text-sub" />}
               </span>
             ) : (
-              <Badge>{m.ranked ? "Not rated" : "Unranked"}</Badge>
+              <Badge className="justify-self-end">{m.ranked ? "Not rated" : "Unranked"}</Badge>
             )}
-            <span className="flex flex-col items-end text-xs text-sub">
+            <span className="flex items-center justify-end gap-2 text-xs whitespace-nowrap text-sub max-sm:order-2 sm:w-24 sm:flex-col sm:items-end sm:gap-0">
               <time dateTime={m.finished_at}>{formatDate(m.finished_at)}</time>
               {own || !m.ranked ? (
-                <Link to={`/battle/${m.battle_id}${own ? "" : "?role=spectator"}`} className="num text-sub hover:text-accent hover:underline" aria-label={`Battle ${m.battle_id}`}>
+                <Link to={`/battle/${m.battle_id}${own ? "" : "?role=spectator"}`} className="num text-sub hover:text-accent hover:underline pointer-coarse:-my-2 pointer-coarse:py-2" aria-label={`Battle ${m.battle_id}`}>
                   #{m.battle_id}
                 </Link>
               ) : (

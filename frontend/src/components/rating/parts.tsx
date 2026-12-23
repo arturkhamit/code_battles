@@ -6,8 +6,8 @@ import { Icon } from "../ui/Icon"
 
 const leagueTone: Record<LeagueKey, BadgeTone> = { bronze: "neutral", silver: "neutral", gold: "warn", platinum: "accent", diamond: "accent", master: "accent" }
 
-export const LeagueBadge = ({ league }: { league: League }) => (
-  <Badge tone={leagueTone[league.key] ?? "neutral"} icon="shield" size="lg">
+export const LeagueBadge = ({ league, size = "lg" }: { league: League; size?: "md" | "lg" }) => (
+  <Badge tone={leagueTone[league.key] ?? "neutral"} icon="shield" size={size}>
     {league.label}
   </Badge>
 )

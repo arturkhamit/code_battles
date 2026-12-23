@@ -57,6 +57,7 @@ export const TOURS: Record<TourId, TourStep[]> = {
     },
     {
       target: "unranked-join",
+      keep: true, // on phones it is behind its tab
       title: "Join a battle",
       body: "Paste a battle ID, code or link to join a friend, or take a seat in one of the open lobbies.",
     },

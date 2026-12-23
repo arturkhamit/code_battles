@@ -14,6 +14,7 @@ import { Fold } from "../components/ui/Fold"
 import { FormSection } from "../components/ui/FormSection"
 import { Icon } from "../components/ui/Icon"
 import { LoadingButton } from "../components/ui/LoadingButton"
+import { PhoneTabs } from "../components/ui/PhoneTabs"
 import { PageHeader } from "../components/ui/PageHeader"
 import { Segmented } from "../components/ui/Segmented"
 import { Skeleton } from "../components/ui/Skeleton"
@@ -123,6 +124,7 @@ export const UnrankedPage = () => {
   const [startAt, setStartAt] = useState<"list" | "statement">("list")
   const [idOpen, setIdOpen] = useState(false)
   const [joinInput, setJoinInput] = useState("")
+  const [tab, setTab] = useState<"create" | "join">("create")
   const filtered = activeFilterCount(params) > 0
   const chosen = useChosenItem(taskId)
   const guide = useGuide("unranked", { ready: true })
@@ -197,8 +199,9 @@ export const UnrankedPage = () => {
       <PageHeader title="Unranked battles" actions={<HowItWorks guide={guide} />}>
         Pick a task, set the rules and share the link. Your rating does not change.
       </PageHeader>
+      <PhoneTabs name="unranked-tab" label="Create or join" value={tab} onChange={setTab} options={[{ value: "create", label: "Create a battle" }, { value: "join", label: "Join a battle" }]} />
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[1fr_minmax(20rem,24rem)]">
-        <Card title="Create a battle">
+        <Card title="Create a battle" className={tab === "create" ? "" : "max-lg:hidden"}>
           <form onSubmit={handleCreate} className="flex flex-col gap-6" noValidate>
             <FormSection
               title="Task"
@@ -245,7 +248,7 @@ export const UnrankedPage = () => {
                       {taskErrors.join(" ")}
                     </p>
                   )}
-                  <button type="button" onClick={() => setIdOpen(true)} className="self-start rounded text-sm text-accent hover:underline">
+                  <button type="button" onClick={() => setIdOpen(true)} className="self-start rounded text-sm text-accent hover:underline pointer-coarse:py-2.5">
                     Enter task ID
                   </button>
                 </>
@@ -380,7 +383,7 @@ export const UnrankedPage = () => {
           </form>
         </Card>
 
-        <div data-tour="unranked-join" className="flex flex-col gap-4">
+        <div data-tour="unranked-join" className={`flex flex-col gap-4 ${tab === "join" ? "" : "max-lg:hidden"}`}>
           <Card order={1} title="Join a battle">
             <form onSubmit={handleJoin} className="flex gap-2">
               <input

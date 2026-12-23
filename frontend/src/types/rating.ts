@@ -72,6 +72,7 @@ export type RatingChangeRow = {
 /** GET battles/<id>/result/ */
 export type BattleRatingResult = {
   battle_id: number
+  task_id?: number | null
   ranked: boolean
   type: string
   status: string

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react"
+import { flushSync } from "react-dom"
 import { useNavigate } from "react-router-dom"
 import { CodePanel } from "../components/CodePanel"
 import { TaskCatalog } from "../components/catalog/TaskCatalog"
@@ -7,6 +8,7 @@ import { FloatingCard } from "../components/layout/FloatingCard"
 import { TaskPanel } from "../components/TaskPanel"
 import { HowItWorks } from "../components/guide/HowItWorks"
 import { Button } from "../components/ui/Button"
+import { PhoneTabs } from "../components/ui/PhoneTabs"
 import { EmptyState } from "../components/ui/EmptyState"
 import { useGuide } from "../hooks/use-guide"
 import { useCatalogParams } from "../hooks/use-catalog-params"
@@ -68,6 +70,11 @@ export const TrainingPage = () => {
   const [submit, setSubmit] = useState<{ id: number | null; status: SubmitStatus }>({ id: null, status: { kind: "none" } })
   const [cooldown, setCooldown] = useState(0)
   const editorRef = useRef<HTMLDivElement>(null)
+  const [tab, setTab] = useState<"task" | "code">("task")
+  const pick = (next: "task" | "code") => {
+    setTab(next)
+    window.scrollTo({ top: 0 })
+  }
   // ready: the catalog is in and the chosen task has loaded (its "Pick for battle" button is a target)
   const guide = useGuide("training", { ready: rows.length > 0 && (selectedId === null || task !== null || error !== null) })
   usePageTitle(task && taskId ? task.name : "Training")
@@ -82,6 +89,7 @@ export const TrainingPage = () => {
     (id: number, row: TaskListItem) => {
       setRows((r) => (r.some((t) => t.id === id) ? r : [row, ...r]))
       update({ task: String(id) }, true)
+      setTab("task")
       if (window.matchMedia("(max-width: 1023px)").matches) window.scrollTo({ top: 0 })
     },
     [update],
@@ -109,6 +117,7 @@ export const TrainingPage = () => {
   const shownStatus: SubmitStatus =
     cooldown > 0 && status.kind === "error" ? { kind: "error", message: throttledMessage(cooldown) } : status
   const solve = () => {
+    if (!wide) flushSync(() => pick("code")) // the hidden editor cannot take the focus
     editorRef.current?.scrollIntoView({ behavior: "smooth", block: "center" })
     editorRef.current?.querySelector<HTMLElement>("[role=textbox], textarea")?.focus({ preventScroll: true })
   }
@@ -163,11 +172,16 @@ export const TrainingPage = () => {
         className="hidden xl:flex"
       />
 
-      <Panes id="training" initial={[42, 58]} min={[25, 35]} labels={["the problem", "your solution"]} className={`grid min-h-0 min-w-0 grid-cols-1 gap-4 ${taskId ? "" : "max-lg:hidden"}`}>
-        <FloatingCard order={1} aria-label="Problem statement" className="min-h-0">
-          <Button variant="ghost" icon="back" onClick={() => update({ task: null })} className="-ml-2 mb-2 self-start px-2 lg:hidden">
+      {taskId && (
+        <div className="contents lg:hidden">
+          <Button variant="ghost" icon="back" onClick={() => update({ task: null })} className="-mx-2 -mb-3 justify-self-start px-2">
             All problems
           </Button>
+          <PhoneTabs name="training-tab" label="Show" value={tab} onChange={pick} options={[{ value: "task", label: "Task" }, { value: "code", label: "Code" }]} />
+        </div>
+      )}
+      <Panes id="training" initial={[42, 58]} min={[25, 35]} labels={["the problem", "your solution"]} className={`grid min-h-0 min-w-0 grid-cols-1 gap-4 ${taskId ? "" : "max-lg:hidden"}`}>
+        <FloatingCard order={1} aria-label="Problem statement" className={`min-h-0 ${tab === "task" ? "" : "max-lg:hidden"}`}>
           {selectedId === null && !error ? (
             <EmptyState title="Choose a problem from the list." />
           ) : (
@@ -192,7 +206,7 @@ export const TrainingPage = () => {
           )}
         </FloatingCard>
 
-        <FloatingCard order={2} data-tour="training-editor" title="Your solution" className="min-h-[28rem] xl:min-h-0">
+        <FloatingCard order={2} data-tour="training-editor" title="Your solution" className={`min-h-[28rem] xl:min-h-0 ${tab === "code" ? "" : "max-lg:hidden"}`}>
           <CodePanel
             key={selectedId ?? "none"}
             phase="active"

@@ -39,6 +39,7 @@ export type WsRoleAssigned = {
   is_creator: boolean
   creator_username?: string | null
   duration?: number | null // minutes
+  invite_code?: string | null // the creator only
   // a matchmaking battle: no Start button, it starts itself when everyone is in
   ranked?: boolean
 }
